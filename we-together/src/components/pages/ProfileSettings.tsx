@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useLocation } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { Alert, Button, DatePicker, Input, Modal, Spin, message } from "antd";
 import { CalendarOutlined, EditOutlined, GoogleOutlined, LinkOutlined, LogoutOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -26,6 +26,8 @@ import Background from "../Background";
 import CardLink from "../CardLink";
 import Footer from "../Footer";
 import Header from "../Header";
+import WarningModal from "../WarningModal";
+import unsavedQuestionnaireImage from "../../assets/unsaved-questionnaire.svg";
 
 type CoupleState =
   | { status: "loading"; couple: CouplePreview | null | undefined }
@@ -36,6 +38,7 @@ type CoupleState =
 const ProfileSettings = () => {
   const { t } = useTranslation("profile");
   const location = useLocation();
+  const navigate = useNavigate();
   const initialName = (location.state as CoupleNavigationState | null)?.displayName;
   const [coupleState, setCoupleState] = useState<CoupleState>(() => ({ status: "loading", couple: getCouplePreview(location.state) }));
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -43,6 +46,8 @@ const ProfileSettings = () => {
   const [profileError, setProfileError] = useState("");
   const [unauthorized, setUnauthorized] = useState(false);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [birthday, setBirthday] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -53,6 +58,7 @@ const ProfileSettings = () => {
   const [newPassword, setNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [exitWarningOpen, setExitWarningOpen] = useState(false);
   const [googleConnected, setGoogleConnected] = useState<boolean | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState("");
@@ -95,6 +101,7 @@ const ProfileSettings = () => {
       if (!active) return;
       setProfile(result);
       setName(result.display_name);
+      setEmail(result.email);
       setBirthday(result.birthday ?? null);
       setAvatarUrl(result.avatar_url);
       rememberRegisteredUser(result.email, result.display_name);
@@ -128,22 +135,34 @@ const ProfileSettings = () => {
   const displayName = profile?.display_name || initialName || couple?.members.find(member => member.role === couple.my_role)?.display_name || getRememberedDisplayName() || "";
   const navigationState: CoupleNavigationState = { role: couple?.my_role, members: couple?.members, daysTogether: couple?.days_together, displayName };
   const normalizedName = name.trim();
-  const profileDirty = !!profile && (normalizedName !== profile.display_name || birthday !== (profile.birthday ?? null) || avatarUrl !== profile.avatar_url);
+  const normalizedEmail = email.trim().toLowerCase();
+  const emailDirty = !!profile && normalizedEmail !== profile.email.toLowerCase();
+  const profileDirty = !!profile && (normalizedName !== profile.display_name || emailDirty || birthday !== (profile.birthday ?? null) || avatarUrl !== profile.avatar_url);
   const passwordDirty = Boolean(currentPassword || newPassword);
+
+  const leaveSettings = () => navigate("/profile", { state: navigationState });
+  const handleBack = () => {
+    if (saving) return;
+    if (profileDirty || passwordDirty || avatarFile) setExitWarningOpen(true);
+    else leaveSettings();
+  };
 
   const save = async () => {
     if (!profile || saving || (!profileDirty && !passwordDirty)) return;
     if (!normalizedName) { setProfileError(t("settingsPage.nameRequired")); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) { setEmailError(t("settingsPage.invalidEmail")); return; }
     if (passwordDirty) {
       if (!currentPassword) { setPasswordError(t("settingsPage.currentPasswordRequired")); return; }
       if (newPassword.length < 8 || newPassword.length > 128) { setPasswordError(t("settingsPage.newPasswordLength")); return; }
     }
     const changes: ProfileChanges = {};
     if (normalizedName !== profile.display_name) changes.display_name = normalizedName;
+    if (emailDirty) changes.email = normalizedEmail;
     if (birthday !== (profile.birthday ?? null)) changes.birthday = birthday;
     if (avatarUrl !== profile.avatar_url) changes.avatar_url = avatarUrl;
     setSaving(true);
     setProfileError("");
+    setEmailError("");
     setPasswordError("");
     let profileSaved = false;
     try {
@@ -151,6 +170,7 @@ const ProfileSettings = () => {
         const updated = await updateMyProfile(changes);
         setProfile(updated);
         setName(updated.display_name);
+        setEmail(updated.email);
         setBirthday(updated.birthday ?? null);
         setAvatarUrl(updated.avatar_url);
         rememberRegisteredUser(updated.email, updated.display_name);
@@ -169,6 +189,8 @@ const ProfileSettings = () => {
           ? t("settingsPage.invalidCurrentPassword")
           : getCloudError(error));
         if (profileSaved) messageApi.info(t("settingsPage.profileSavedPasswordFailed"));
+      } else if (error instanceof ApiError && error.code === "email_already_registered") {
+        setEmailError(t("settingsPage.emailTaken"));
       } else setProfileError(getCloudError(error));
     } finally { setSaving(false); }
   };
@@ -262,7 +284,7 @@ const ProfileSettings = () => {
   return <div className={page}>
     {messageContext}
     {couple !== undefined && <Background page={couple?.my_role ?? "creator"} />}
-    <Header type="backLogo" backState={navigationState} />
+    <Header type="backLogo" backState={navigationState} onBack={handleBack} />
     <main className={settingsContent}>
       <h1 className={settingsTitle}>{t("settings")}</h1>
       {profileLoading && <Spin aria-label={t("settingsPage.loading")} />}
@@ -283,7 +305,8 @@ const ProfileSettings = () => {
         <label className={settingsField}><span>{t("settingsPage.birthday")}</span>
           <DatePicker className={settingsInput} value={birthday ? dayjs(birthday) : null} onChange={date => setBirthday(date?.format("YYYY-MM-DD") ?? null)} format="DD.MM.YYYY" disabledDate={date => date.isAfter(dayjs(), "day")} allowClear placeholder={t("settingsPage.birthdayPlaceholder")} />
         </label>
-        <label className={settingsField}><span>Email</span><Input className={settingsInput} value={profile.email} readOnly /></label>
+        <label className={settingsField}><span>Email</span><Input className={settingsInput} type="email" value={email} onChange={event => { setEmail(event.target.value); setEmailError(""); }} autoComplete="email" maxLength={320} status={emailError ? "error" : undefined} /></label>
+        {emailError && <Alert type="error" showIcon message={emailError} />}
         <div className={settingsDivider} />
         <label className={settingsField}><span>{t("settingsPage.oldPassword")}</span><Input.Password className={settingsInput} value={currentPassword} onChange={event => { setCurrentPassword(event.target.value); setPasswordError(""); }} autoComplete="current-password" status={passwordError ? "error" : undefined} placeholder={t("settingsPage.passwordPlaceholder")} /></label>
         <label className={settingsField}><span>{t("settingsPage.newPassword")}</span><Input.Password className={settingsInput} value={newPassword} onChange={event => { setNewPassword(event.target.value); setPasswordError(""); }} autoComplete="new-password" maxLength={128} status={passwordError ? "error" : undefined} placeholder={t("settingsPage.passwordPlaceholder")} /></label>
@@ -303,6 +326,18 @@ const ProfileSettings = () => {
       <button type="button" className={questionnaireSaveButton} disabled={saving} onClick={save}>{saving ? t("settingsPage.saving") : t("settingsPage.save")}</button>
     </div>}
     {couple !== undefined && <Footer role={couple?.my_role} displayName={displayName} members={couple?.members} daysTogether={couple?.days_together} withNavigation={Boolean(couple)} />}
+    <WarningModal
+      open={exitWarningOpen}
+      onClose={() => setExitWarningOpen(false)}
+      title={t("settingsPage.exitWarning.title")}
+      image={{ src: unsavedQuestionnaireImage }}
+      actions={[
+        { label: t("settingsPage.exitWarning.stay"), variant: "secondary", onClick: () => setExitWarningOpen(false) },
+        { label: t("settingsPage.exitWarning.leave"), onClick: leaveSettings },
+      ]}
+    >
+      {t("settingsPage.exitWarning.description")}
+    </WarningModal>
     <Modal title={t("settingsPage.invitationTitle")} open={!!invitationUrl} onCancel={() => setInvitationUrl("")} footer={<Button type="primary" onClick={async () => { try { await navigator.clipboard.writeText(invitationUrl); messageApi.success(t("settingsPage.linkCopied")); } catch { messageApi.error(t("settingsPage.copyFailed")); } }}>{t("settingsPage.copyLink")}</Button>}>
       <Input value={invitationUrl} readOnly aria-label={t("settingsPage.invitationTitle")} />
     </Modal>

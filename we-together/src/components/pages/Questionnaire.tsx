@@ -14,6 +14,8 @@ import { questionnaireContent, questionnaireSection, questionnaireField, questio
 import Background from "../Background";
 import Header from "../Header";
 import Footer from "../Footer";
+import WarningModal from "../WarningModal";
+import unsavedQuestionnaireImage from "../../assets/unsaved-questionnaire.svg";
 
 type Kind = "me" | "partner" | "couple";
 type Field = readonly [string, string];
@@ -191,6 +193,7 @@ const Questionnaire = () => {
   const [messageApi, messageContext] = message.useMessage();
   const [retry, setRetry] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [exitWarningOpen, setExitWarningOpen] = useState(false);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const [editTab, setEditTab] = useState<string>("taste_and_preferences");
   const [backup, setBackup] = useState<{ self: SelfQuestionnaire; personalCouple: CoupleQuestionnaire; shared: SharedQuestionnaire }>();
@@ -321,6 +324,7 @@ const Questionnaire = () => {
   };
 
   const cancelEditing = () => {
+    setExitWarningOpen(false);
     if (backup) {
       setSelf(backup.self);
       setPersonalCouple(backup.personalCouple);
@@ -331,10 +335,18 @@ const Questionnaire = () => {
     setEditing(false);
   };
 
+  const handleBackFromEditing = () => {
+    const datesChanged = kind === "couple" && couple !== null && (
+      togetherSince !== couple.together_since || weddingDate !== couple.wedding_date
+    );
+    if (changedSections().length > 0 || datesChanged) setExitWarningOpen(true);
+    else cancelEditing();
+  };
+
   return <div className={page}>
     {messageContext}
     <Background page={couple?.my_role ?? "creator"} />
-    <Header type="backLogo" onBack={editing ? cancelEditing : undefined} rightAction={editing ? <button type="button" className={questionnaireAddButton} onClick={addCustomQuestion}><PlusOutlined /> {t("ui.question")}</button> : undefined} />
+    <Header type="backLogo" onBack={editing ? handleBackFromEditing : undefined} rightAction={editing ? <button type="button" className={questionnaireAddButton} onClick={addCustomQuestion}><PlusOutlined /> {t("ui.question")}</button> : undefined} />
     <main className={questionnaireContent} style={editing ? { paddingBottom: 170 } : undefined}>
       <div className={questionnaireTitleRow}>
         <h1>{editing ? kind === "couple" ? t("title.editCouple") : t("title.editMe") : title}</h1>
@@ -393,6 +405,18 @@ const Questionnaire = () => {
       <button type="button" className={questionnaireSaveButton} disabled={saving} onClick={save}>{saving ? t("ui.saving") : t("ui.saveChanges")}</button>
     </div>}
     {couple && <Footer role={couple.my_role} members={couple.members} daysTogether={couple.days_together} withNavigation />}
+    <WarningModal
+      open={exitWarningOpen}
+      onClose={() => setExitWarningOpen(false)}
+      title={t("exitWarning.title")}
+      image={{ src: unsavedQuestionnaireImage }}
+      actions={[
+        { label: t("exitWarning.stay"), variant: "secondary", onClick: () => setExitWarningOpen(false) },
+        { label: t("exitWarning.leave"), onClick: cancelEditing },
+      ]}
+    >
+      {t("exitWarning.description")}
+    </WarningModal>
   </div>;
 };
 

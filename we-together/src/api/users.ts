@@ -17,7 +17,7 @@ export function getMyProfile(): Promise<UserProfile> {
   return apiRequest<UserProfile>("/users/me");
 }
 
-export type ProfileChanges = Partial<Pick<UserProfile, "display_name" | "avatar_url" | "birthday">>;
+export type ProfileChanges = Partial<Pick<UserProfile, "email" | "display_name" | "avatar_url" | "birthday">>;
 
 export function updateMyProfile(changes: ProfileChanges): Promise<UserProfile> {
   return apiRequest<UserProfile>("/users/me", {

@@ -8,9 +8,17 @@
     "relationshipStart": "Начало отношений",
     "weddingDate": "Дата свадьбы",
     "settingsPage": {
+        "exitWarning": {
+            "title": "Есть несохранённые изменения?",
+            "description": "Если выйти сейчас, изменения профиля не сохранятся.",
+            "stay": "Остаться",
+            "leave": "Выйти"
+        },
         "loading": "Загрузка профиля",
         "name": "Имя",
         "nameRequired": "Введите имя",
+        "invalidEmail": "Введите корректный email",
+        "emailTaken": "Этот email уже зарегистрирован",
         "birthday": "Дата рождения",
         "birthdayPlaceholder": "ДД.ММ.ГГГГ",
         "oldPassword": "Старый пароль",
