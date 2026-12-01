@@ -147,6 +147,13 @@ export const profileAvatar = style({
     color: '#FFFFFF',
     fontSize: '28px',
     fontWeight: typography.fontWeight.bold,
+    overflow: 'hidden',
+});
+
+export const profileAvatarImage = style({
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
 });
 
 export const profileAvatarInvitee = style([profileAvatar, {
@@ -185,10 +192,17 @@ export const profileSettingsLinkInvitee = style([profileSettingsLink, {
 }]);
 
 export const card = style({
-  width: 343,
+  width: '100%',
+  maxWidth: 343,
   minHeight: 80,
   padding: 16,
   boxSizing: 'border-box',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 16,
+  border: 0,
+  textAlign: 'left',
+  fontFamily: typography.fontFamily.base,
 
   background: '#fff',
   borderRadius: 16,
@@ -200,23 +214,32 @@ export const card = style({
   `,
 
   cursor: 'pointer',
+  selectors: {
+    '&:focus-visible': { outline: '2px solid #EA006B', outlineOffset: 3 },
+    '&:disabled': { opacity: 0.55, cursor: 'not-allowed' },
+  },
 });
 
 export const icon = style({
   flex: '0 0 32px',
   width: 32,
   height: 32,
-
-  color: '#EA006B',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   fontSize: 24,
 });
 
 export const content = style({
   flex: 1,
   minWidth: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 4,
 });
 
 export const title = style({
+  display: 'block',
   fontSize: 16,
   lineHeight: '20px',
   fontWeight: 600,
@@ -224,6 +247,7 @@ export const title = style({
 });
 
 export const description = style({
+  display: 'block',
   fontSize: 14,
   lineHeight: '18px',
   fontWeight: 400,

@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import './App.css';
 import Landing from './components/pages/Landing';
 import Login from './components/pages/Login';
@@ -13,18 +13,21 @@ import NoCoupleGuard from './components/NoCoupleGuard';
 import CoupleHome from './components/pages/CoupleHome';
 import Profile from './components/pages/Profile';
 import ProfileSettings from './components/pages/ProfileSettings';
+import Questionnaire from './components/pages/Questionnaire';
 
-function App() {
-  return (
-    <BrowserRouter>
-      <ConfigProvider theme={antdTheme}>
-        <div className={themeClass}>
-          <Routes>
+function AppRoutes() {
+  const location = useLocation();
+  const googleResult = new URLSearchParams(location.search).get('google');
+  if (googleResult && location.pathname !== '/profile/settings' && sessionStorage.getItem('google_connect_pending') === '1') {
+    return <Navigate to={`/profile/settings?google=${encodeURIComponent(googleResult)}`} replace />;
+  }
+  return <Routes>
             <Route path='/' element={<CoupleHome />}/>
             <Route path='/calendar' element={<CoupleHome section='calendar' />}/>
             <Route path='/products' element={<CoupleHome section='products' />}/>
             <Route path='/profile' element={<Profile />}/>
             <Route path='/profile/settings' element={<ProfileSettings />}/>
+            <Route path='/questions/:kind' element={<Questionnaire />}/>
             <Route path='/landing' element={<Landing />}/>
             <Route path='/login' element={<Login />}/>
             <Route path='/register' element={<Register />}/>
@@ -33,7 +36,15 @@ function App() {
               <Route path='/cloud/create' element={<CloudCreate />}/>
               <Route path='/cloud/join' element={<LinkCloud />}/>
             </Route>
-          </Routes>
+          </Routes>;
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <ConfigProvider theme={antdTheme}>
+        <div className={themeClass}>
+          <AppRoutes />
         </div>
       </ConfigProvider>
     </BrowserRouter>

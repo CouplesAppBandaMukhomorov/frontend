@@ -1,13 +1,14 @@
 import Background from "../Background";
 import { page } from "../../styles/components-styles/background.css";
-import { Alert, Button, Flex, Form, Input } from 'antd';
+import { Alert, Button, DatePicker, Flex, Form, Input } from 'antd';
+import type { Dayjs } from 'dayjs';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { filledButton, outlinedButton } from "../../styles/components-styles/button.css";
 import { useTranslation } from "react-i18next";
 import Title from "antd/es/typography/Title";
 import Text from "antd/es/typography/Text";
 import Link from "antd/es/typography/Link";
-import { input, link } from "../../styles/components-styles/common.css";
+import { datePicker, input, link } from "../../styles/components-styles/common.css";
 import { authPageMargin } from "../../styles/components-styles/auth.css";
 import { useNavigate, useSearchParams } from "react-router";
 import { useState } from "react";
@@ -18,6 +19,7 @@ interface RegisterFormValues {
     name: string;
     email: string;
     password: string;
+    birthday?: Dayjs;
 }
 
 const Register = () => {
@@ -47,7 +49,8 @@ const Register = () => {
             const data = await register(
                 values.email,
                 values.password,
-                values.name
+                values.name,
+                values.birthday?.format("YYYY-MM-DD")
             );
 
             // Сохраняем токены
@@ -124,6 +127,13 @@ const Register = () => {
                             ]}
                         >
                             <Input className={input} variant="outlined" placeholder={t('register.fields.name.placeholder')} />
+                        </Form.Item>
+                        <Form.Item
+                            label={t('register.fields.birthday.label')}
+                            name="birthday"
+                            style={{ marginBottom: '16px' }}
+                        >
+                            <DatePicker format="DD/MM/YYYY" className={datePicker} placeholder={t('register.fields.birthday.placeholder')} />
                         </Form.Item>
                         <Form.Item 
                             label={t('register.fields.email.label')}

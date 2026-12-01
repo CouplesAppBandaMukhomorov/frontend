@@ -35,8 +35,8 @@ import Footer from "../Footer";
 import Header from "../Header";
 import ProfileHeader from "../ProfileHeader";
 import Text from "antd/es/typography/Text";
-import { HeartOutlined, MailOutlined, RubyOutlined } from "@ant-design/icons";
-import QuestionnaireCard from "../QuestionnaireCard";
+import { HeartOutlined, MailOutlined, ProfileOutlined, RubyOutlined } from "@ant-design/icons";
+import CardLink from "../CardLink";
 
 type ProfileState =
   | { status: "loading"; couple: CouplePreview | null | undefined }
@@ -169,23 +169,23 @@ const Profile = () => {
       <main className={profileContent} aria-label={t("profile")}>
         {couple !== undefined && (
           <>
-            <ProfileHeader name={ownName} role={couple?.my_role ?? "creator"} showSettings settingsState={settingsState} />
-            <ProfileDetails email={ownEmail} birthDate={userProfile?.birth_date} />
+            <ProfileHeader name={ownName} role={couple?.my_role ?? "creator"} avatarUrl={userProfile?.avatar_url} showSettings settingsState={settingsState} />
+            <ProfileDetails email={ownEmail} birthDate={userProfile?.birthday ?? userProfile?.birth_date} />
             {userProfile === null && (
               <Button type="link" onClick={() => {
                 setUserProfile(undefined);
                 setProfileRetry(value => value + 1);
               }}>{t("retry")}</Button>
             )}
-            <QuestionnaireCard menuTitle={t("questionnaire.me")} menuDescription={t("questionnaire.myPlaceholder")} color="#EA006B" onClick={handleClickMyQuestions} />
+            <CardLink leftIcon={<ProfileOutlined />} menuTitle={t("questionnaire.me")} menuDescription={t("questionnaire.myPlaceholder")} color="#EA006B" onClick={handleClickMyQuestions} />
           </>
         )}
         {partner && (
           <>
             <Divider className={profileDivider} variant="dotted" size="small" />
             <ProfileHeader name={partner.display_name} role={partner.role} />
-            <ProfileDetails email={partner.email?.trim() || t("emailUnavailable")} birthDate={partner.birth_date} partner />
-            <QuestionnaireCard menuTitle={t("questionnaire.partner")} menuDescription={t("questionnaire.partnerPlaceholder")} color="#7B0038" onClick={handleClickPartnerQuestions}/>
+            <ProfileDetails email={partner.email?.trim() || t("emailUnavailable")} birthDate={partner.birthday ?? partner.birth_date} partner />
+            <CardLink leftIcon={<ProfileOutlined style={{color: '#7B0038'}} />} menuTitle={t("questionnaire.partner")} menuDescription={t("questionnaire.partnerPlaceholder")} color="#7B0038" onClick={handleClickPartnerQuestions}/>
           </>
         )}
         {space && (
@@ -210,7 +210,7 @@ const Profile = () => {
                 </div>
               )}
             </div>
-            <QuestionnaireCard menuTitle={t("questionnaire.couple")} menuDescription={t("questionnaire.myPlaceholder")} color="#7B0038" onClick={handleClickCoupleQuestions}/>
+            <CardLink leftIcon={<ProfileOutlined style={{color: '#7B0038'}} />} menuTitle={t("questionnaire.couple")} menuDescription={t("questionnaire.myPlaceholder")} color="#7B0038" onClick={handleClickCoupleQuestions}/>
           </>
         )}
         {state.status === "error" && (

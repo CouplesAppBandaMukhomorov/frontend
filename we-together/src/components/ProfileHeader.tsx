@@ -5,6 +5,7 @@ import type { CoupleNavigationState } from "../state/coupleNavigation";
 import {
   profileAvatar,
   profileAvatarInvitee,
+  profileAvatarImage,
   profileHeader,
   profileName,
   profileSettingsLink,
@@ -16,15 +17,16 @@ type ProfileHeaderProps = {
   role: CoupleRole;
   settingsState?: CoupleNavigationState;
   showSettings?: boolean;
+  avatarUrl?: string | null;
 };
 
-const ProfileHeader = ({ name, role, settingsState, showSettings = false }: ProfileHeaderProps) => {
+const ProfileHeader = ({ name, role, settingsState, showSettings = false, avatarUrl }: ProfileHeaderProps) => {
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase("ru-RU") || "?";
 
   return (
     <div className={profileHeader}>
       <span className={role === "invitee" ? profileAvatarInvitee : profileAvatar} aria-hidden="true">
-        {initial}
+        {avatarUrl ? <img src={avatarUrl} alt="" className={profileAvatarImage} /> : initial}
       </span>
       <span className={profileName}>{name}</span>
       {showSettings && (

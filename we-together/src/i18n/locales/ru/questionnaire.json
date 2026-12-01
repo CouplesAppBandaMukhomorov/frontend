@@ -1,0 +1,154 @@
+{
+  "title": {
+    "me": "Моя анкета",
+    "partner": "Анкета: {{name}}",
+    "couple": "Анкета пары",
+    "editMe": "Настройки моей анкеты",
+    "editCouple": "Настройки анкеты пары"
+  },
+  "sections": [
+    {
+      "key": "taste_and_preferences",
+      "title": "Вкусы и предпочтения",
+      "fields": [
+        ["favorite_food", "Любимая еда и кухня"],
+        ["favorite_sweets", "Любимые сладости"],
+        ["favorite_fruits_and_berries", "Любимые фрукты и ягоды"],
+        ["favorite_color", "Любимый цвет"],
+        ["favorite_smell", "Любимый запах"],
+        ["favorite_flowers", "Любимые цветы"],
+        ["favorite_drink", "Любимый напиток"],
+        ["favorite_movies", "Любимые фильмы"],
+        ["favorite_series", "Любимые сериалы"],
+        ["favorite_singer_and_band", "Любимый певец и группа"],
+        ["favorite_song", "Любимая песня"],
+        ["favorite_activities", "Любимые занятия и хобби"],
+        ["shoe_size", "Размер ноги"],
+        ["clothing_size", "Размер одежды"],
+        ["favorite_leisure_locations", "Любимые места для отдыха"],
+        ["dislikes", "Что не нравится"]
+      ]
+    },
+    {
+      "key": "character_and_communication",
+      "title": "Характер и общение",
+      "fields": [
+        ["stress_recovery", "Как восстанавливаюсь после стресса"],
+        ["preferred_support", "Какая поддержка мне нужна"],
+        ["irritants", "Что меня раздражает"],
+        ["how_i_show_care", "Как я проявляю заботу"],
+        ["how_i_want_care", "Как я хочу получать заботу"],
+        ["love_language", "Мой язык любви"]
+      ]
+    },
+    {
+      "key": "health_and_habits",
+      "title": "Здоровье и привычки",
+      "fields": [
+        ["health_notes", "Что важно знать о моём здоровье"],
+        ["habits_to_overcome", "Привычки, которые я хочу изменить"]
+      ]
+    },
+    {
+      "key": "values_and_principles",
+      "title": "Ценности и принципы",
+      "fields": [
+        ["sensitive_joke_topics", "Темы, о которых лучше не шутить"],
+        ["meaning_of_being_a_couple", "Что для меня значит быть в паре"],
+        ["unbreakable_principles", "Мои незыблемые принципы"],
+        ["good_life_meaning", "Что для меня хорошая жизнь"]
+      ]
+    },
+    {
+      "key": "everyday_life_and_rituals",
+      "title": "Быт и ритуалы",
+      "fields": [
+        ["household_irritants", "Что раздражает меня в быту"],
+        ["important_daily_rituals", "Важные ежедневные ритуалы"]
+      ]
+    }
+  ],
+  "personalCoupleFields": [
+    ["first_impression", "Первое впечатление о партнёре"],
+    ["what_i_value_in_relationship", "Что я ценю в отношениях"],
+    ["my_understanding_of_good_relationship", "Какими я вижу хорошие отношения"],
+    ["my_ideal_evening", "Мой идеальный вечер вместе"],
+    ["what_i_consider_care_in_couple", "Что для меня забота в паре"]
+  ],
+  "sharedFields": [
+    ["how_we_met", "Как мы познакомились"],
+    ["nicknames", "Наши прозвища"],
+    ["turning_point", "Поворотный момент"],
+    ["definition_of_being_a_couple", "Что для нас значит быть парой"],
+    ["conflict_rules", "Как мы решаем конфликты"],
+    ["topics_to_avoid", "Темы, которых избегаем"],
+    ["stop_signal", "Наш стоп-сигнал"],
+    ["romance_examples", "Что для нас романтика"],
+    ["traditions", "Наши традиции"]
+  ],
+  "coupleSections": [
+    { "key": "story", "title": "Кто мы и как познакомились", "fields": [
+      ["how_we_met", "Как мы познакомились?", "shared"],
+      ["first_impression", "Первое впечатление друг о друге", "personal"],
+      ["nicknames", "Как мы называем друг друга? Какие прозвища даём?", "shared"],
+      ["turning_point", "Что для нас было переломным моментом в отношениях?", "shared"]
+    ] },
+    { "key": "meaning", "title": "Что такое «мы»", "fields": [
+      ["definition_of_being_a_couple", "Что для нас значит «быть парой» — наше общее определение", "shared"],
+      ["what_i_value_in_relationship", "Что каждый из нас ценит в этих отношениях больше всего?", "personal"],
+      ["my_understanding_of_good_relationship", "Как каждый из нас понимает «хорошие отношения»?", "personal"]
+    ] },
+    { "key": "communication", "title": "Общение и конфликты", "fields": [
+      ["conflict_rules", "Как мы договариваемся решать конфликты?", "shared"],
+      ["topics_to_avoid", "Темы, которые мы решили не поднимать в шутку, в ссорах", "shared"],
+      ["stop_signal", "Наш «сигнал стоп», когда разговор заходит слишком далеко", "shared"]
+    ] },
+    { "key": "romance", "title": "Романтика и близость", "fields": [
+      ["romance_examples", "Что для нас «романтика»?", "shared"],
+      ["my_ideal_evening", "Как каждый из нас предпочитает проводить идеальный вечер вдвоём?", "personal"],
+      ["traditions", "Наши традиции", "shared"],
+      ["what_i_consider_care_in_couple", "Что каждый из нас считает проявлением заботы в паре?", "personal"]
+    ] }
+  ],
+  "loveLanguages": [
+    { "value": "Слова", "label": "Слова поддержки (поощрения)" },
+    { "value": "Время", "label": "Качественное время" },
+    { "value": "Подарки", "label": "Подарки" },
+    { "value": "Помощь", "label": "Помощь" },
+    { "value": "Прикосновения", "label": "Физические прикосновения" }
+  ],
+  "shortFields": [
+    "favorite_food", "favorite_sweets", "favorite_fruits_and_berries",
+    "favorite_color", "favorite_smell", "favorite_flowers",
+    "favorite_drink", "favorite_movies", "favorite_series",
+    "favorite_singer_and_band", "favorite_song", "shoe_size",
+    "clothing_size", "favorite_leisure_locations", "habits_to_overcome"
+  ],
+  "ui": {
+    "partnerFallback": "партнёр",
+    "other": "Прочее",
+    "personalAnswers": "Мои ответы о нас",
+    "partnerAnswers": "Ответы о нас",
+    "sharedSection": "О нашей паре",
+    "importantDates": "Важные даты",
+    "relationshipStart": "Дата начала отношений",
+    "weddingDate": "Дата свадьбы",
+    "requiredDate": "Укажите дату начала отношений",
+    "emptyAnswer": "—",
+    "question": "Вопрос анкеты",
+    "questionNumber": "Вопрос {{number}}",
+    "answer": "Ответ",
+    "deleteQuestionNumber": "Удалить вопрос {{number}}",
+    "addQuestionToForm": "Добавить вопрос в анкету",
+    "questionPlaceholder": "Напишите вопрос",
+    "emptyQuestions": "Ещё нет ни одного созданного вопроса",
+    "edit": "Редактировать анкету",
+    "saved": "Успешно сохранено!",
+    "retry": "Повторить",
+    "tabsLabel": "Разделы анкеты",
+    "partnerNotJoined": "Партнёр ещё не присоединился к паре.",
+    "saveChanges": "Сохранить изменения",
+    "saving": "Сохраняем…",
+    "incompleteQuestion": "Заполните вопрос и ответ или удалите пустой вопрос."
+  }
+}

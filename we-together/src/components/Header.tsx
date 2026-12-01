@@ -5,13 +5,16 @@ import logo from '../assets/logo.svg';
 import { useTranslation } from 'react-i18next';
 import { iconButton } from '../styles/components-styles/button.css';
 import type { CoupleNavigationState } from '../state/coupleNavigation';
+import type { ReactNode } from 'react';
 
 type HeaderProps = {
     type: 'back' | 'backLogo' | 'logo',
     backState?: CoupleNavigationState,
+    onBack?: () => void,
+    rightAction?: ReactNode,
 };
 
-const Header = ({ type, backState }: HeaderProps) => {
+const Header = ({ type, backState, onBack, rightAction }: HeaderProps) => {
     const navigate = useNavigate();
 
     const { t } = useTranslation('common');
@@ -24,10 +27,13 @@ const Header = ({ type, backState }: HeaderProps) => {
         <>
             {type === 'backLogo' && (
                 <header className={header}>
-                    <button onClick={handleClickProfile} className={iconButton}>
-                        <ArrowLeftOutlined />
-                    </button>
-                    <img height={40} width={120} src={logo} alt={t('together')}></img>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <button onClick={onBack ?? handleClickProfile} className={iconButton} aria-label="Назад">
+                            <ArrowLeftOutlined />
+                        </button>
+                        <img height={40} width={120} src={logo} alt={t('together')}></img>
+                    </div>
+                    {rightAction && <span>{rightAction}</span>}
                 </header>
             )}
             {type === 'back' && (

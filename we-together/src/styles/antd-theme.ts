@@ -26,6 +26,10 @@ export const antdTheme = {
   },
 
   components: {
+    Checkbox: {
+      colorPrimary: '#EA006B',
+      colorPrimaryHover: '#EA006B',
+    },
     Button: {
       // Основная кнопка
       colorPrimary: colorValues.button.primary,

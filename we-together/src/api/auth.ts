@@ -6,6 +6,7 @@ interface RegisterRequest {
   email: string;
   password: string;
   display_name: string;
+  birthday?: string;
 }
 
 // Данные для входа
@@ -139,12 +140,14 @@ async function authRequest(
 export function register(
   email: string,
   password: string,
-  display_name: string
+  display_name: string,
+  birthday?: string
 ): Promise<AuthResponse> {
   return authRequest("register", {
     email,
     password,
     display_name,
+    ...(birthday ? { birthday } : {}),
   });
 }
 

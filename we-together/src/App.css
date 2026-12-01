@@ -1,0 +1,11 @@
+.ant-message.ant-message-top {
+  top: auto;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  height: auto;
+  max-height: calc(100dvh - 96px);
+}
+
+body:has([data-message-clearance="save-bar"]) .ant-message.ant-message-top {
+  bottom: calc(144px + env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 160px);
+}

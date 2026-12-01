@@ -64,6 +64,7 @@ export const footer = style({
     borderTopLeftRadius: '16px',
 
     position: 'fixed',
+    zIndex: 11,
     bottom: '0',
     left: '0',
 
@@ -93,7 +94,6 @@ export const pinkFooter = style([
 
 export const spaceFooterNavigation = style({
     width: '100%',
-    maxWidth: '375px',
     height: '100%',
     display: 'flex',
     alignItems: 'center',
@@ -129,16 +129,35 @@ export const spaceFooterProfileSlot = style({
 });
 
 export const header = style({
-    height: '40px',
+    height: '52px',
     width: '100%',
+    boxSizing: 'border-box',
     background: 'transparent',
     position: 'sticky',
     top: '0',
+    zIndex: 12,
+    isolation: 'isolate',
 
-    padding: '6px',
+    padding: '6px 16px',
 
     display: 'flex',
-    justifyContent: 'start',
+    justifyContent: 'space-between',
     alignItems: 'center',
     gap: '10px',
+    selectors: {
+        '&::before': {
+            content: '""',
+            position: 'absolute',
+            top: '-1px',
+            right: 0,
+            left: 0,
+            height: 'calc(100% + 13px)',
+            zIndex: -1,
+            pointerEvents: 'none',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            maskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 12px), transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 12px), transparent 100%)',
+        },
+    },
 });

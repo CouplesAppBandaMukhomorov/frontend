@@ -3,7 +3,7 @@ import { style } from '@vanilla-extract/css';
 export const page = style({
   position: 'relative',
   minHeight: '100vh',
-  overflow: 'hidden',
+  overflow: 'clip',
   isolation: 'isolate',
   fontFamily: '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 });

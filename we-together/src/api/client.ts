@@ -114,6 +114,12 @@ export function getCloudError(error: unknown): string {
     case "invitation_not_active": return "Приглашение уже использовано или отменено.";
     case "cannot_accept_own_invitation": return "Нельзя принять собственное приглашение.";
     case "validation_error": return "Проверьте введённые данные.";
+    case "google_not_connected": return "Подключите аккаунт Google.";
+    case "google_reconnect_required": return "Подключите аккаунт Google повторно.";
+    case "google_access_denied": return "Google не разрешил доступ к календарям.";
+    case "google_api_error": return "Не удалось получить ответ от Google Calendar. Попробуйте ещё раз.";
+    case "calendar_not_available": return "Этот календарь недоступен вашему Google-аккаунту.";
+    case "calendar_not_writable": return "Для этого календаря нет прав на запись.";
     case "invalid_response": return "Сервер вернул некорректный ответ. Попробуйте ещё раз.";
     default: return "Не удалось выполнить запрос. Попробуйте ещё раз.";
   }
