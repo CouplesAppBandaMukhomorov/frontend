@@ -13,6 +13,11 @@ import '@fullcalendar/react/themes/classic/theme.css';
 import '@fullcalendar/react/themes/classic/palette.css';
 import logo from '../../assets/logo.svg';
 import CalendarSidebar from '../CalendarSidebar';
+import CalendarEventModal from '../CalendarEventModal';
+import CalendarEventDetailsModal from '../CalendarEventDetailsModal';
+import WarningModal from '../WarningModal';
+import type { CalendarEvent } from '../calendar-event-types';
+import deleteQuestion from '../../assets/delete-question.svg';
 import type { CalendarView } from '../CalendarSidebar';
 import * as styles from '../../styles/components-styles/calendar-day.css';
 import { getMyCouple } from '../../api/createCloud';
@@ -22,7 +27,7 @@ import type { UserProfile } from '../../api/users';
 
 const calendarPlugins = [classicThemePlugin, timeGridPlugin, dayGridPlugin, interactionPlugin];
 const calendarViews: Record<CalendarView, string> = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' };
-type MockEvent = { titleKey: string; start: number; end: number; tone: 'pink' | 'blue' | 'yellow'; descriptionKey?: string; google?: boolean };
+type MockEvent = { titleKey: string; start: number; end: number; tone: 'pink' | 'blue' | 'yellow'; descriptionKey?: string; google?: boolean; creatorRole?: 'creator' | 'invitee'; repeat?: string; notification?: string };
 type WeekEventElement = { el: HTMLElement; harness: HTMLElement; start: number; end: number; day: string };
 const eventColors = { pink: '#f9c5e7', blue: '#c6edff', yellow: '#fff1d8' };
 const eventClasses = { pink: styles.pinkEvent, blue: styles.blueEvent, yellow: styles.yellowEvent };
@@ -34,11 +39,11 @@ const WEEKDAY_EVENTS: MockEvent[][] = [
     { titleKey: 'call', start: 11 * 60, end: 11 * 60 + 25, tone: 'pink' },
     { titleKey: 'plansTogether', start: 12 * 60 + 30, end: 14 * 60, tone: 'yellow' },
     { titleKey: 'buyGroceries', start: 13 * 60, end: 13 * 60 + 40, tone: 'pink' },
-    { titleKey: 'walk', start: 18 * 60, end: 19 * 60, tone: 'blue', descriptionKey: 'meetAtPark' },
+    { titleKey: 'walk', start: 18 * 60, end: 19 * 60, tone: 'blue', descriptionKey: 'meetAtPark', creatorRole: 'invitee' },
     { titleKey: 'eveningAtHome', start: 18 * 60 + 10, end: 20 * 60, tone: 'yellow' },
   ],
   [
-    { titleKey: 'tripToCenterTogether', start: 9 * 60, end: 9 * 60 + 40, tone: 'blue', descriptionKey: 'tripToCenterDetails' },
+    { titleKey: 'tripToCenterTogether', start: 9 * 60, end: 9 * 60 + 40, tone: 'blue', descriptionKey: 'tripToCenterDetails', repeat: 'weekly', notification: '1day' },
     { titleKey: 'teachingMath', start: 10 * 60 + 15, end: 12 * 60 + 30, tone: 'pink', descriptionKey: 'teachingMathDetails', google: true },
     { titleKey: 'workMeeting', start: 10 * 60 + 30, end: 11 * 60 + 40, tone: 'yellow' },
     { titleKey: 'lunch', start: 13 * 60, end: 13 * 60 + 30, tone: 'yellow', google: true },
@@ -104,11 +109,35 @@ function weekDates(date: Date) {
   return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
 }
 
+function eventStorageKey(coupleId: string) {
+  return `we-together-calendar-demo-edits-${coupleId}`;
+}
+
+function readEventEdits(coupleId: string): Record<string, CalendarEvent | null> {
+  try {
+    const stored = JSON.parse(localStorage.getItem(eventStorageKey(coupleId)) ?? '{}') as Record<string, CalendarEvent | null>;
+    return Object.fromEntries(Object.entries(stored).map(([id, event]) => [id, event && {
+      ...event,
+      start: new Date(event.start),
+      end: new Date(event.end),
+    }]));
+  } catch {
+    return {};
+  }
+}
+
 export default function CalendarDay() {
   const { t } = useTranslation('calendar');
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()));
   const [view, setView] = useState<CalendarView>('day');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [eventEdits, setEventEdits] = useState<Record<string, CalendarEvent | null>>({});
+  const [eventFormVersion, setEventFormVersion] = useState(0);
   const [monthsOpen, setMonthsOpen] = useState(false);
   const [monthYears, setMonthYears] = useState(() => ({ start: new Date().getFullYear() - 2, end: new Date().getFullYear() + 2 }));
   const [couple, setCouple] = useState<Couple | null>(null);
@@ -151,10 +180,13 @@ export default function CalendarDay() {
   };
   useEffect(() => {
     let active = true;
-    getMyCouple().then(value => { if (active) setCouple(value); }).catch(() => {});
+    getMyCouple().then(value => { if (active) { setEventEdits(readEventEdits(value.id)); setCouple(value); } }).catch(() => {});
     getMyProfile().then(value => { if (active) setProfile(value); }).catch(() => {});
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (couple) localStorage.setItem(eventStorageKey(couple.id), JSON.stringify(eventEdits));
+  }, [couple, eventEdits]);
   const changeMonth = (offset: number) => setSelectedDate(previous => new Date(previous.getFullYear(), previous.getMonth() + offset, 1));
   const openDay = (date: Date) => {
     setSelectedDate(startOfDay(date));
@@ -168,18 +200,26 @@ export default function CalendarDay() {
     for (let date = first; date <= last; date = addDays(date, 1)) days.push(date);
     return days;
   }, [selectedDate, view]);
-  const demoEvents = useMemo(() => eventDates.flatMap(date => WEEKDAY_EVENTS[(date.getDay() + 6) % 7].map((event, index) => ({
+  const demoEvents = useMemo<CalendarEvent[]>(() => eventDates.flatMap(date => WEEKDAY_EVENTS[(date.getDay() + 6) % 7].map((event, index) => ({
     id: `demo-${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${index}`,
     title: t(`demoEvents.${event.titleKey}`),
     start: atTime(date, event.start),
     end: atTime(date, event.end),
-    color: eventColors[event.tone],
-    contrastColor: '#242328',
-    className: eventClasses[event.tone],
-    extendedProps: { description: event.descriptionKey ? t(`demoEvents.${event.descriptionKey}`) : undefined, google: event.google, tone: event.tone, duration: event.end - event.start },
+    tone: event.tone,
+    description: event.descriptionKey ? t(`demoEvents.${event.descriptionKey}`) : undefined,
+    google: event.google,
+    repeat: event.repeat,
+    notification: event.notification,
+    creatorRole: event.creatorRole ?? (event.tone === 'yellow' ? 'invitee' : 'creator'),
+    status: event.tone === 'blue' ? 'pending' as const : undefined,
   }))), [eventDates, t]);
-  const events = useMemo(() => {
-    if (view !== 'month') return demoEvents;
+  const calendarEvents = useMemo<CalendarEvent[]>(() => {
+    const overridden = demoEvents.flatMap(event => {
+      const edit = eventEdits[event.id];
+      return edit === null ? [] : [edit ?? event];
+    });
+    const custom = Object.values(eventEdits).filter((event): event is CalendarEvent => Boolean(event?.id.startsWith('custom-')));
+    if (view !== 'month') return [...overridden, ...custom];
     const recurring = [
       { date: couple?.together_since, title: t('milestones.anniversary') },
       { date: couple?.wedding_date, title: t('milestones.wedding') },
@@ -190,16 +230,28 @@ export default function CalendarDay() {
       }))),
     ];
     const years = [selectedDate.getFullYear() - 1, selectedDate.getFullYear(), selectedDate.getFullYear() + 1];
-    return [...demoEvents, ...recurring.flatMap((item, index) => {
+    return [...overridden, ...custom, ...recurring.flatMap((item, index) => {
       const match = item.date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
       if (!match) return [];
       return years.flatMap(year => {
         const date = new Date(year, Number(match[2]) - 1, Number(match[3]));
         if (date.getMonth() !== Number(match[2]) - 1) return [];
-        return [{ id: `milestone-${index}-${year}`, title: item.title, start: date, allDay: true, className: styles.monthMilestone, extendedProps: { milestone: true } }];
+        return [{ id: `milestone-${index}-${year}`, title: item.title, start: date, end: new Date(year, Number(match[2]) - 1, Number(match[3]), 23, 59), allDay: true, tone: 'pink' as const, creatorRole: 'creator' as const, readOnly: true }];
       });
     })];
-  }, [demoEvents, view, couple, profile, selectedDate, t]);
+  }, [demoEvents, eventEdits, view, couple, profile, selectedDate, t]);
+  const selectedEvent = selectedEventId ? calendarEvents.find(event => event.id === selectedEventId) ?? eventEdits[selectedEventId] ?? null : null;
+  const events = useMemo(() => calendarEvents.map(event => ({
+    id: event.id,
+    title: event.title,
+    start: event.start,
+    end: event.end,
+    allDay: event.allDay,
+    color: eventColors[event.tone],
+    contrastColor: '#242328',
+    className: event.readOnly ? styles.monthMilestone : eventClasses[event.tone],
+    extendedProps: { description: event.description, google: event.google, tone: event.tone, milestone: event.readOnly, duration: (event.end.getTime() - event.start.getTime()) / 60000 },
+  })), [calendarEvents]);
 
   const layoutWeekEvents = useCallback(() => {
     layoutFrame.current = null;
@@ -326,7 +378,7 @@ export default function CalendarDay() {
             >
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 10h16" /></svg>
             </button>
-            <button className={styles.add} type="button" disabled aria-label={t('addSoon')} title={t('addSoon')}>+</button>
+            <Button className={styles.add} aria-label={t('event.open')} title={t('event.open')} onClick={() => { setEditingEvent(null); setEventFormVersion(version => version + 1); setEventModalOpen(true); }}>+</Button>
           </div>
         </div>
         {view === 'month' && monthsOpen && <nav
@@ -412,7 +464,7 @@ export default function CalendarDay() {
           navLinks={view === 'month'}
           navLinkDayClick={openDay}
           dateClick={view === 'month' ? info => openDay(info.date) : undefined}
-          eventClick={view === 'month' ? info => { if (info.event.start) openDay(info.event.start); } : undefined}
+          eventClick={info => { setSelectedEventId(info.event.id); setDetailOpen(true); }}
           dayMaxEvents={view === 'month' ? 4 : undefined}
           moreLinkContent={view === 'month' ? () => '...' : undefined}
           moreLinkClass={view === 'month' ? styles.monthMoreLink : undefined}
@@ -472,6 +524,59 @@ export default function CalendarDay() {
           if (nextView !== view) setMonthsOpen(false);
           setView(nextView);
         }}
+      />
+      <CalendarEventDetailsModal
+        event={selectedEvent}
+        role={couple?.my_role}
+        open={detailOpen}
+        onClose={() => setDetailOpen(false)}
+        onEdit={() => {
+          if (!selectedEvent || selectedEvent.readOnly || selectedEvent.creatorRole !== (couple?.my_role ?? 'creator')) return;
+          setEditingEvent(selectedEvent);
+          setEventFormVersion(version => version + 1);
+          setDetailOpen(false);
+          setEventModalOpen(true);
+        }}
+        onDelete={() => {
+          if (!selectedEvent || selectedEvent.readOnly || selectedEvent.creatorRole !== (couple?.my_role ?? 'creator')) return;
+          setDetailOpen(false);
+          setDeleteOpen(true);
+        }}
+        onRespond={status => {
+          if (!selectedEvent || selectedEvent.tone !== 'blue' || selectedEvent.creatorRole === (couple?.my_role ?? 'creator') || selectedEvent.status !== 'pending') return;
+          setEventEdits(previous => ({ ...previous, [selectedEvent.id]: { ...selectedEvent, status } }));
+        }}
+      />
+      <CalendarEventModal
+        open={eventModalOpen}
+        selectedDate={selectedDate}
+        formVersion={eventFormVersion}
+        role={couple?.my_role}
+        event={editingEvent}
+        onClose={() => setEventModalOpen(false)}
+        onSave={event => {
+          setEventEdits(previous => ({ ...previous, [event.id]: event }));
+          setSelectedEventId(event.id);
+          setEventModalOpen(false);
+          setDetailOpen(true);
+        }}
+      />
+      <WarningModal
+        open={deleteOpen}
+        onClose={() => { setDeleteOpen(false); setDetailOpen(true); }}
+        title={t('details.deleteTitle')}
+        image={{ src: deleteQuestion }}
+        ariaLabel={t('details.deleteTitle')}
+        actions={[
+          { label: t('details.cancel'), variant: 'secondary', onClick: () => { setDeleteOpen(false); setDetailOpen(true); } },
+          { label: t('details.deleteConfirm'), onClick: () => {
+            if (selectedEvent && !selectedEvent.readOnly && selectedEvent.creatorRole === (couple?.my_role ?? 'creator')) {
+              setEventEdits(previous => ({ ...previous, [selectedEvent.id]: null }));
+            }
+            setDeleteOpen(false);
+            setSelectedEventId(null);
+          } },
+        ]}
       />
     </main>
   );

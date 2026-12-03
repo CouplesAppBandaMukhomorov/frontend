@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { BellOutlined, ReloadOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { Button, DatePicker, Input, Modal, Radio, Select, Switch, TimePicker } from 'antd';
+import dayjs, { type Dayjs } from 'dayjs';
+import 'dayjs/locale/ru';
+import { useTranslation } from 'react-i18next';
+import type { CoupleRole } from '../api/createCloud';
+import type { CalendarEvent } from './calendar-event-types';
+import { warningModal, warningModalHandle } from '../styles/components-styles/warning-modal.css';
+import * as styles from '../styles/components-styles/calendar-event-modal.css';
+
+type CalendarEventModalProps = {
+  open: boolean;
+  selectedDate: Date;
+  formVersion: number;
+  role?: CoupleRole;
+  event?: CalendarEvent | null;
+  onSave: (event: CalendarEvent) => void;
+  onClose: () => void;
+};
+
+export default function CalendarEventModal({ open, selectedDate, formVersion, role, event, onSave, onClose }: CalendarEventModalProps) {
+  const { t } = useTranslation('calendar');
+
+  return (
+    <Modal
+      open={open}
+      onCancel={onClose}
+      title={null}
+      footer={null}
+      closable={false}
+      width="100%"
+      className={`${warningModal} ${styles.eventModal}`}
+      transitionName="warning-modal-slide"
+      aria-label={t(event ? 'event.editTitle' : 'event.title')}
+      styles={{ mask: { backgroundColor: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(2px)', WebkitBackdropFilter: 'blur(2px)' } }}
+    >
+      <EventForm key={formVersion} selectedDate={selectedDate} role={role} event={event} onSave={onSave} />
+    </Modal>
+  );
+}
+
+function EventForm({ selectedDate, role, event, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; onSave: (event: CalendarEvent) => void }) {
+  const { t } = useTranslation('calendar');
+  const [name, setName] = useState(event?.title ?? '');
+  const [calendar, setCalendar] = useState<'mine' | 'shared'>(event?.tone === 'blue' ? 'shared' : 'mine');
+  const [allDay, setAllDay] = useState(event?.allDay ?? false);
+  const [startDate, setStartDate] = useState<Dayjs>(() => dayjs(event?.start ?? selectedDate));
+  const [endDate, setEndDate] = useState<Dayjs>(() => dayjs(event?.end ?? selectedDate));
+  const [startTime, setStartTime] = useState<Dayjs>(() => dayjs(event?.start ?? selectedDate).hour(event ? event.start.getHours() : 16).minute(event ? event.start.getMinutes() : 0));
+  const [endTime, setEndTime] = useState<Dayjs>(() => dayjs(event?.end ?? selectedDate).hour(event ? event.end.getHours() : 18).minute(event ? event.end.getMinutes() : 0));
+  const [repeat, setRepeat] = useState(event?.repeat ?? 'none');
+  const [notification, setNotification] = useState<string | undefined>(event?.notification);
+  const [description, setDescription] = useState(event?.description ?? '');
+  const start = startDate.hour(allDay ? 0 : startTime.hour()).minute(allDay ? 0 : startTime.minute()).toDate();
+  const end = endDate.hour(allDay ? 23 : endTime.hour()).minute(allDay ? 59 : endTime.minute()).toDate();
+  const canSave = name.trim().length > 0 && end.getTime() > start.getTime();
+
+  const save = () => {
+    if (!canSave) return;
+    const creatorRole = event?.creatorRole ?? role ?? 'creator';
+    onSave({
+      id: event?.id ?? `custom-${crypto.randomUUID()}`,
+      title: name.trim(), start, end, allDay,
+      tone: calendar === 'shared' ? 'blue' : creatorRole === 'creator' ? 'pink' : 'yellow',
+      description: description.trim(), google: event?.google, repeat, notification,
+      creatorRole,
+      status: calendar === 'shared' ? 'pending' : undefined,
+    });
+  };
+
+  return (
+    <div className={styles.sheet}>
+        <div className={styles.heading}>
+          <span className={warningModalHandle} aria-hidden="true" />
+          <h2>{t(event ? 'event.editTitle' : 'event.title')}</h2>
+        </div>
+
+        <div className={styles.intro}>
+          <Input
+            className={styles.nameInput}
+            value={name}
+            onChange={event => setName(event.target.value)}
+            placeholder={t('event.namePlaceholder')}
+            aria-label={t('event.namePlaceholder')}
+            maxLength={100}
+          />
+          <Radio.Group
+            className={`${styles.calendarChoice} ${calendar === 'shared' ? styles.sharedCalendarChoice : role === 'invitee' ? styles.inviteeCalendarChoice : ''}`}
+            value={calendar}
+            onChange={event => setCalendar(event.target.value)}
+            optionType="button"
+            buttonStyle="solid"
+            options={[{ label: t('event.myCalendar'), value: 'mine' }, { label: t('event.sharedCalendar'), value: 'shared' }]}
+          />
+        </div>
+
+        <div className={styles.section}>
+          <div className={styles.allDayRow}>
+            <span>{t('event.allDay')}</span>
+            <Switch checked={allDay} onChange={setAllDay} aria-label={t('event.allDay')} />
+          </div>
+          <div className={styles.dateRow}>
+            <DatePicker className={styles.datePicker} value={startDate} onChange={date => { if (date) setStartDate(date); }} format="DD.MM.YYYY" allowClear={false} aria-label={t('event.startDate')} />
+            {!allDay && <TimePicker className={styles.timePicker} value={startTime} onChange={time => { if (time) setStartTime(time); }} format="HH:mm" minuteStep={5} allowClear={false} aria-label={t('event.startTime')} />}
+          </div>
+          <div className={styles.dateRow}>
+            <DatePicker className={styles.datePicker} value={endDate} onChange={date => { if (date) setEndDate(date); }} format="DD.MM.YYYY" allowClear={false} aria-label={t('event.endDate')} />
+            {!allDay && <TimePicker className={styles.timePicker} value={endTime} onChange={time => { if (time) setEndTime(time); }} format="HH:mm" minuteStep={5} allowClear={false} aria-label={t('event.endTime')} />}
+          </div>
+          <div className={styles.selectRow}>
+            <ReloadOutlined className={styles.rowIcon} aria-hidden="true" />
+            <Select
+              className={styles.select}
+              value={repeat}
+              onChange={setRepeat}
+              options={['none', 'daily', 'weekly', 'monthly', 'yearly'].map(value => ({ value, label: t(`event.repeat.${value}`) }))}
+              aria-label={t('event.repeatLabel')}
+            />
+          </div>
+        </div>
+
+        <div className={styles.section}>
+          <div className={styles.selectRow}>
+            <UnorderedListOutlined className={styles.rowIcon} aria-hidden="true" />
+            <Input.TextArea
+              className={styles.description}
+              value={description}
+              onChange={event => setDescription(event.target.value)}
+              placeholder={t('event.descriptionPlaceholder')}
+              aria-label={t('event.descriptionPlaceholder')}
+              autoSize={{ minRows: 2, maxRows: 5 }}
+            />
+          </div>
+        </div>
+
+        <div className={styles.section}>
+          <div className={styles.selectRow}>
+            <BellOutlined className={styles.rowIcon} aria-hidden="true" />
+            <Select
+              className={styles.select}
+              value={notification}
+              onChange={setNotification}
+              placeholder={t('event.notificationPlaceholder')}
+              options={['none', '10min', '30min', '1hour', '1day', '1week'].map(value => ({ value, label: t(`event.notification.${value}`) }))}
+              aria-label={t('event.notificationPlaceholder')}
+            />
+          </div>
+        </div>
+
+        <div className={styles.activitySection}>
+          <Button className={styles.activityButton} disabled block>{t('event.linkActivity')}</Button>
+        </div>
+        <div className={styles.footer}>
+          <Button className={styles.saveButton} disabled={!canSave} onClick={save} block>{t('event.save')}</Button>
+        </div>
+    </div>
+  );
+}

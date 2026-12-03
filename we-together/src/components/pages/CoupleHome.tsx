@@ -71,7 +71,7 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
 
   if (section === "calendar") {
     return (
-      <div className={page}>
+      <div className={page} id="calendar-page">
         {couple && <Background page={couple.my_role} />}
         <CalendarDay />
         {state.status === "error" && (
