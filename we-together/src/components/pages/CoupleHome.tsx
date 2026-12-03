@@ -13,6 +13,7 @@ import { filledButton } from "../../styles/components-styles/button.css";
 import { page } from "../../styles/components-styles/background.css";
 import Background from "../Background";
 import Footer from "../Footer";
+import CalendarDay from "./CalendarDay";
 
 type HomeState =
   | { status: "loading"; couple: CouplePreview | undefined }
@@ -68,6 +69,27 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
   const { couple } = state;
   const [first, second] = couple?.members ?? [];
 
+  if (section === "calendar") {
+    return (
+      <div className={page}>
+        {couple && <Background page={couple.my_role} />}
+        <CalendarDay />
+        {state.status === "error" && (
+          <Alert type="error" showIcon message={state.message} style={{ margin: 16 }} />
+        )}
+        {couple && (
+          <Footer
+            role={couple.my_role}
+            displayName={couple.members.find(member => member.role === couple.my_role)?.display_name}
+            members={couple.members}
+            daysTogether={couple.days_together}
+            withNavigation
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={page}>
       {couple && <Background page={couple.my_role} />}
@@ -87,7 +109,7 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
           </>
         ) : (
           <Title level={1} style={{ margin: 0, fontSize: 28 }}>
-            {t(section === "calendar" ? "home.calendarTitle" : "home.productsTitle")}
+            {t("home.productsTitle")}
           </Title>
         )}
         {state.status === "error" && (
