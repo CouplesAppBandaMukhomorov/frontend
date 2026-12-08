@@ -6,7 +6,7 @@ import { Alert, Button, Checkbox, DatePicker, Input, Spin, Typography, message }
 import { PlusOutlined, CloseOutlined, EditOutlined, UpOutlined, DownOutlined, SmileOutlined, HeartOutlined, RubyOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { ApiError, getCloudError } from "../../api/client";
-import { getMyCouple, updateCoupleQuestionnaire } from "../../api/createCloud";
+import { flattenCoupleQuestionnaire, getMyCouple, updateCoupleQuestionnaire } from "../../api/createCloud";
 import type { Answers, Couple, CoupleQuestionnaire, CustomQuestion, SelfQuestionnaire, SharedQuestionnaire } from "../../api/createCloud";
 import { getMyProfile, updateMyQuestionnaires } from "../../api/users";
 import { page } from "../../styles/components-styles/background.css";
@@ -184,6 +184,7 @@ const Questionnaire = () => {
   const [ownId, setOwnId] = useState<string>();
   const [self, setSelf] = useState<SelfQuestionnaire>({});
   const [personalCouple, setPersonalCouple] = useState<CoupleQuestionnaire>({});
+  const [personalCoupleVersion, setPersonalCoupleVersion] = useState<string | null>(null);
   const [shared, setShared] = useState<SharedQuestionnaire>({});
   const [togetherSince, setTogetherSince] = useState("");
   const [weddingDate, setWeddingDate] = useState<string | null>(null);
@@ -206,7 +207,8 @@ const Questionnaire = () => {
       setCouple(result);
       setOwnId(profile.id);
       setSelf(member?.questionnaire ?? profile.questionnaire ?? {});
-      setPersonalCouple(member?.couple_questionnaire ?? profile.couple_questionnaire ?? {});
+      setPersonalCouple(flattenCoupleQuestionnaire(profile.couple_questionnaire ?? member?.couple_questionnaire));
+      setPersonalCoupleVersion(profile.couple_questionnaire_version ?? null);
       setShared(result.questionnaire ?? {});
       setTogetherSince(result.together_since);
       setWeddingDate(result.wedding_date);
@@ -223,7 +225,7 @@ const Questionnaire = () => {
   const ownMember = couple?.members.find(member => member.id === ownId);
   const ownName = ownMember?.display_name || t("title.me");
   const partnerName = partner?.display_name || t("ui.partnerFallback");
-  const partnerPersonal = partner?.couple_questionnaire ?? {};
+  const partnerPersonal = flattenCoupleQuestionnaire(partner?.couple_questionnaire);
   const title = kind === "me" ? t("title.me") : kind === "partner" ? t("title.partner", { name: partner?.display_name ?? t("ui.partnerFallback") }) : t("title.couple");
   const tabs = kind === "couple"
     ? [{ key: "dates", title: t("ui.importantDates") }, ...coupleSections.map(section => ({ key: section.key, title: section.title })), { key: "custom", title: t("ui.other") }]
@@ -272,6 +274,8 @@ const Questionnaire = () => {
       return;
     }
     if (kind === "couple" && !togetherSince) { setError(t("ui.requiredDate")); setEditTab("dates"); return; }
+    const personalChanged = JSON.stringify(personalCouple) !== JSON.stringify(backup?.personalCouple);
+    if (personalChanged && !personalCoupleVersion) { setError(t("ui.coupleAnswersUnavailable")); return; }
     const sectionsToOpen = changedSections();
     setSaving(true);
     setError("");
@@ -282,11 +286,13 @@ const Questionnaire = () => {
         const updated = await updateCoupleQuestionnaire(shared, dates);
         setShared(updated.questionnaire ?? {});
         setCouple(updated);
-        if (JSON.stringify(personalCouple) !== JSON.stringify(backup?.personalCouple)) {
-          await updateMyQuestionnaires(self, personalCouple);
+        if (personalChanged) {
+          const profile = await updateMyQuestionnaires(self, personalCouple, personalCoupleVersion!);
+          setPersonalCoupleVersion(profile.couple_questionnaire_version ?? null);
         }
       } else {
-        await updateMyQuestionnaires(self, personalCouple);
+        const profile = await updateMyQuestionnaires(self, personalChanged ? personalCouple : undefined, personalCoupleVersion ?? undefined);
+        setPersonalCoupleVersion(profile.couple_questionnaire_version ?? null);
       }
       messageApi.success(t("ui.saved"));
       setOpenSections(previous => {
@@ -387,7 +393,7 @@ const Questionnaire = () => {
         {kind === "partner" && (partner ? <>
           {selfSections.map(section => <Section title={section.title} fields={section.fields} values={partner.questionnaire?.[section.key] ?? {}} compact={section.key === "taste_and_preferences"} key={section.key} open={isSectionOpen(section.key)} onToggle={() => toggleSection(section.key)} />)}
           <Section title={t("ui.other")} progress={[(partner.questionnaire?.custom_questions ?? []).filter(item => item.question && item.answer).length, partner.questionnaire?.custom_questions?.length ?? 0]} open={isSectionOpen("custom")} onToggle={() => toggleSection("custom")}><CustomQuestions items={partner.questionnaire?.custom_questions ?? []} /></Section>
-          <Section title={t("ui.partnerAnswers")} fields={personalCoupleFields} values={partner.couple_questionnaire ?? {}} open={isSectionOpen("personal")} onToggle={() => toggleSection("personal")} />
+          <Section title={t("ui.partnerAnswers")} fields={personalCoupleFields} values={partnerPersonal} open={isSectionOpen("personal")} onToggle={() => toggleSection("personal")} />
         </> : <Typography.Paragraph>{t("ui.partnerNotJoined")}</Typography.Paragraph>)}
         {kind === "couple" && <>
           <div className={coupleDates}>

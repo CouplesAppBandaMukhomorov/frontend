@@ -1,5 +1,6 @@
 import { apiRequest } from "./client";
-import type { CoupleQuestionnaire, SelfQuestionnaire } from "./createCloud";
+import { nestCoupleQuestionnaire } from "./createCloud";
+import type { CoupleQuestionnaire, CoupleQuestionnairePayload, SelfQuestionnaire } from "./createCloud";
 
 export interface UserProfile {
   id: string;
@@ -10,7 +11,8 @@ export interface UserProfile {
   avatar_url: string | null;
   created_at: string;
   questionnaire?: SelfQuestionnaire | null;
-  couple_questionnaire?: CoupleQuestionnaire | null;
+  couple_questionnaire?: CoupleQuestionnairePayload | CoupleQuestionnaire | null;
+  couple_questionnaire_version?: string | null;
 }
 
 export function getMyProfile(): Promise<UserProfile> {
@@ -33,9 +35,12 @@ export function changeMyPassword(currentPassword: string, newPassword: string): 
   });
 }
 
-export function updateMyQuestionnaires(questionnaire: SelfQuestionnaire, couple_questionnaire: CoupleQuestionnaire): Promise<UserProfile> {
+export function updateMyQuestionnaires(questionnaire: SelfQuestionnaire, coupleQuestionnaire?: CoupleQuestionnaire, version?: string): Promise<UserProfile> {
   return apiRequest<UserProfile>("/users/me", {
     method: "PATCH",
-    body: JSON.stringify({ questionnaire, couple_questionnaire }),
+    body: JSON.stringify({ questionnaire, ...(coupleQuestionnaire ? {
+      couple_questionnaire: nestCoupleQuestionnaire(coupleQuestionnaire),
+      couple_questionnaire_version: version,
+    } : {}) }),
   });
 }

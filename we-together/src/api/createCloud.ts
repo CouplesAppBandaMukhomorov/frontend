@@ -33,6 +33,37 @@ export interface SelfQuestionnaire {
 export interface CoupleQuestionnaire extends Answers {
   custom_questions?: never;
 }
+export interface CoupleQuestionnairePayload {
+  meeting_and_history?: Answers;
+  being_a_couple?: Answers;
+  romance_and_intimacy?: Answers;
+}
+
+const personalCoupleSections = {
+  meeting_and_history: ["first_impression"],
+  being_a_couple: ["what_i_value_in_relationship", "my_understanding_of_good_relationship"],
+  romance_and_intimacy: ["my_ideal_evening", "what_i_consider_care_in_couple"],
+} as const;
+
+export function flattenCoupleQuestionnaire(value: CoupleQuestionnairePayload | CoupleQuestionnaire | null | undefined): CoupleQuestionnaire {
+  if (!value) return {};
+  const answers: CoupleQuestionnaire = {};
+  for (const [section, keys] of Object.entries(personalCoupleSections)) {
+    const sectionAnswers = (value as CoupleQuestionnairePayload)[section as keyof CoupleQuestionnairePayload];
+    for (const key of keys) {
+      const answer = sectionAnswers?.[key] ?? (value as CoupleQuestionnaire)[key];
+      if (answer !== undefined) answers[key] = answer;
+    }
+  }
+  return answers;
+}
+
+export function nestCoupleQuestionnaire(value: CoupleQuestionnaire): CoupleQuestionnairePayload {
+  return Object.fromEntries(Object.entries(personalCoupleSections).map(([section, keys]) => [
+    section,
+    Object.fromEntries(keys.filter(key => value[key] !== undefined).map(key => [key, value[key]])),
+  ])) as CoupleQuestionnairePayload;
+}
 export interface SharedQuestionnaire {
   [key: string]: string | null | CustomQuestion[] | undefined;
   custom_questions?: CustomQuestion[];
@@ -46,7 +77,7 @@ export interface Couple {
   timezone: string;
   days_together: number | null;
   my_role: CoupleRole;
-  members: { id: string; display_name: string; role: CoupleRole; email?: string | null; birthday?: string | null; birth_date?: string | null; questionnaire?: SelfQuestionnaire | null; couple_questionnaire?: CoupleQuestionnaire | null }[];
+  members: { id: string; display_name: string; role: CoupleRole; email?: string | null; birthday?: string | null; birth_date?: string | null; questionnaire?: SelfQuestionnaire | null; couple_questionnaire?: CoupleQuestionnairePayload | CoupleQuestionnaire | null }[];
   questionnaire?: SharedQuestionnaire | null;
 }
 
