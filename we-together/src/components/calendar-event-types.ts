@@ -11,7 +11,10 @@ export type CalendarEvent = {
   google?: boolean;
   repeat?: string;
   notification?: string;
-  creatorRole: CoupleRole;
+  creatorRole?: CoupleRole;
   status?: 'pending' | 'accepted' | 'rejected';
   readOnly?: boolean;
+  recurringEventId?: string;
+  recurrenceRule?: string;
+  agreementVersion?: number;
 };

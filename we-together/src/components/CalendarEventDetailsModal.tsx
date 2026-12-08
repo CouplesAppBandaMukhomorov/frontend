@@ -14,18 +14,20 @@ type Props = {
   onEdit: () => void;
   onDelete: () => void;
   onRespond: (status: 'accepted' | 'rejected') => void;
+  responding?: boolean;
 };
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' });
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-export default function CalendarEventDetailsModal({ event, role, open, onClose, onEdit, onDelete, onRespond }: Props) {
+export default function CalendarEventDetailsModal({ event, role, open, onClose, onEdit, onDelete, onRespond, responding = false }: Props) {
   const { t } = useTranslation('calendar');
   if (!event) return null;
   const isShared = event.tone === 'blue';
-  const isOwner = !event.readOnly && (role ?? 'creator') === event.creatorRole;
-  const canRespond = isShared && !isOwner && event.status === 'pending';
+  const isOwner = !event.readOnly && (event.creatorRole ? role === event.creatorRole : !isShared);
+  const canEdit = !event.readOnly && (isOwner || (isShared && event.agreementVersion === undefined));
+  const canRespond = isShared && Boolean(event.creatorRole) && !isOwner && event.status === 'pending' && event.agreementVersion !== undefined;
   const startDate = dateFormatter.format(event.start);
   const endDate = dateFormatter.format(event.end);
   const when = event.allDay
@@ -49,9 +51,9 @@ export default function CalendarEventDetailsModal({ event, role, open, onClose, 
     <div className={`${styles.sheet} ${event.status === 'rejected' ? styles.rejectedSheet : event.tone === 'blue' ? styles.blueSheet : event.tone === 'yellow' ? styles.yellowSheet : styles.pinkSheet}`}>
       <div className={styles.hero}>
         <Button type="text" icon={<ArrowLeftOutlined />} aria-label={t('details.back')} onClick={onClose} />
-        {isOwner && <Dropdown trigger={['click']} menu={{ items: [
+        {canEdit && <Dropdown trigger={['click']} menu={{ items: [
           { key: 'edit', label: t('details.edit'), icon: <EditOutlined />, onClick: onEdit },
-          { key: 'delete', label: t('details.delete'), icon: <DeleteOutlined />, danger: true, onClick: onDelete },
+          ...(isOwner ? [{ key: 'delete', label: t('details.delete'), icon: <DeleteOutlined />, danger: true, onClick: onDelete }] : []),
         ] }}>
           <Button type="text" icon={<MoreOutlined />} aria-label={t('details.actions')} />
         </Dropdown>}
@@ -63,17 +65,19 @@ export default function CalendarEventDetailsModal({ event, role, open, onClose, 
         </div>
         <div className={styles.when}>{when}{event.allDay ? ` · ${t('event.allDay')}` : ''}</div>
         {event.repeat && event.repeat !== 'none' && <div className={styles.repeat}>{t(`details.repeat.${event.repeat}`)}</div>}
-        {isShared && <div className={`${styles.status} ${event.status === 'rejected' ? styles.rejected : event.status === 'accepted' ? styles.accepted : ''}`} role="status">
+        {isShared && event.status && <div className={`${styles.status} ${event.status === 'rejected' ? styles.rejected : event.status === 'accepted' ? styles.accepted : ''}`} role="status">
           <InfoCircleOutlined aria-hidden="true" />
           <span>{t(`details.status.${event.status ?? 'pending'}.${isOwner ? 'owner' : 'partner'}`)}</span>
         </div>}
         {canRespond && <div className={styles.actions}>
-          <Button className={styles.secondaryButton} onClick={() => onRespond('rejected')}>{t('details.reject')}</Button>
-          <Button className={styles.primaryButton} onClick={() => onRespond('accepted')}>{t('details.accept')}</Button>
+          <Button className={styles.secondaryButton} disabled={responding} onClick={() => onRespond('rejected')}>{t('details.reject')}</Button>
+          <Button className={styles.primaryButton} disabled={responding} loading={responding} onClick={() => onRespond('accepted')}>{t('details.accept')}</Button>
         </div>}
-        {event.description && <div className={`${styles.row} ${styles.description}`}><UnorderedListOutlined aria-hidden="true" /><span>{event.description}</span></div>}
-        {event.notification && event.notification !== 'none' && <div className={styles.row}><BellOutlined aria-hidden="true" /><span>{t(`event.notification.${event.notification}`)}</span></div>}
-        {event.google && <div className={styles.row}><span className={styles.google} aria-hidden="true">G</span><span>{t('googleImported')}</span></div>}
+        {event.status !== 'rejected' && <>
+          {event.description && <div className={`${styles.row} ${styles.description}`}><UnorderedListOutlined aria-hidden="true" /><span>{event.description}</span></div>}
+          {event.notification && event.notification !== 'none' && <div className={styles.row}><BellOutlined aria-hidden="true" /><span>{t(`event.notification.${event.notification}`)}</span></div>}
+          {event.google && <div className={styles.row}><span className={styles.google} aria-hidden="true">G</span><span>{t('googleImported')}</span></div>}
+        </>}
       </div>
     </div>
   </Modal>;

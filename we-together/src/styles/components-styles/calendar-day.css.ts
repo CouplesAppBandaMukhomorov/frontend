@@ -200,6 +200,7 @@ export const dayNumber = style({
 });
 
 export const calendar = style({
+  position: 'relative',
   flex: 1,
   minHeight: 0,
   minWidth: 0,
@@ -209,6 +210,12 @@ export const calendar = style({
     '--fc-classic-background': '#fcfbfa',
     '--fc-classic-now': '#7b0038',
   },
+});
+export const loading = style({
+  position: 'absolute',
+  top: 16,
+  right: 16,
+  zIndex: 2,
 });
 export const nowIndicatorLine = style({
   insetInlineStart: '3px !important',
@@ -309,14 +316,23 @@ export const monthMoreLink = style({
   fontWeight: 700,
   lineHeight: '14px',
 });
-export const monthMilestone = style({ background: '#c6edff !important', border: '0 !important', borderRadius: '2px !important' });
+export const monthMilestone = style({
+  border: '0 !important', borderRadius: '2px !important',
+  vars: { '--milestone-bg': '#c6edff', '--milestone-accent': '#45c4ff', '--milestone-text': '#006da0' },
+});
+export const monthMilestonePink = style({
+  vars: { '--milestone-bg': '#fdc4e7', '--milestone-accent': '#ea006b', '--milestone-text': '#a6004d' },
+});
+export const monthMilestoneYellow = style({
+  vars: { '--milestone-bg': '#fff2d9', '--milestone-accent': '#faad14', '--milestone-text': '#aa6900' },
+});
 export const monthMilestoneText = style({
   display: 'block',
   width: '100%',
   overflow: 'hidden',
-  borderLeft: '4px solid #45c4ff',
+  borderLeft: '4px solid var(--milestone-accent)',
   paddingLeft: 2,
-  color: '#006da0',
+  color: 'var(--milestone-text)',
   fontSize: 9,
   lineHeight: '13px',
   textOverflow: 'ellipsis',
@@ -325,7 +341,7 @@ export const monthMilestoneText = style({
 globalStyle(`${monthCalendar} [role="listitem"]`, { minWidth: 0, overflow: 'hidden', border: '0 !important', background: 'transparent !important' });
 globalStyle(`${monthCalendar} [role="listitem"] > *`, { minWidth: 0, overflow: 'hidden', padding: '0 !important' });
 globalStyle(`${monthCalendar} [role="listitem"] > * > *`, { padding: '0 !important' });
-globalStyle(`${monthCalendar} [role="listitem"]:has(${monthMilestoneText})`, { background: '#c6edff !important' });
+globalStyle(`${monthCalendar} [role="listitem"]:has(${monthMilestoneText})`, { background: 'var(--milestone-bg) !important' });
 globalStyle(`${monthCalendar} [role="listitem"]:has(${monthEventText})`, { height: '14px !important', margin: '0 !important' });
 export const weekDayHeader = style({
   display: 'flex',
@@ -399,6 +415,13 @@ export const yellowEvent = style({
   borderRadius: '12px !important',
 });
 
+export const allDayEvent = style({
+  height: '22px !important',
+  minHeight: '22px !important',
+  margin: '1px 3px !important',
+  borderRadius: '4px !important',
+});
+
 export const eventContent = style({
   position: 'relative',
   display: 'flex',
@@ -442,6 +465,7 @@ export const eventTitle = style({
   WebkitBoxOrient: 'vertical',
   WebkitLineClamp: 2,
 });
+globalStyle(`${allDayEvent} ${eventTitle}`, { WebkitLineClamp: 1, whiteSpace: 'nowrap' });
 globalStyle(`${weekEventContent} ${eventTitle}`, {
   display: 'block',
   overflow: 'visible',

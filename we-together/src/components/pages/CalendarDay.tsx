@@ -6,7 +6,7 @@ import interactionPlugin from '@fullcalendar/react/interaction';
 import classicThemePlugin from '@fullcalendar/react/themes/classic';
 import ruLocale from '@fullcalendar/react/locales/ru';
 import { CaretDownOutlined, MenuOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
+import { Alert, Button, message, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
 import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/theme.css';
@@ -22,71 +22,18 @@ import type { CalendarView } from '../CalendarSidebar';
 import * as styles from '../../styles/components-styles/calendar-day.css';
 import { getMyCouple } from '../../api/createCloud';
 import type { Couple } from '../../api/createCloud';
-import { getMyProfile } from '../../api/users';
-import type { UserProfile } from '../../api/users';
+import { createCalendarEvent, deleteCalendarEvent, getCalendarEvent, listCalendarEvents, respondToCalendarEvent, updateCalendarEvent } from '../../api/calendar';
+import { fromCalendarApi, toCalendarApi } from '../calendar-event-adapter';
 
 const calendarPlugins = [classicThemePlugin, timeGridPlugin, dayGridPlugin, interactionPlugin];
 const calendarViews: Record<CalendarView, string> = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' };
-type MockEvent = { titleKey: string; start: number; end: number; tone: 'pink' | 'blue' | 'yellow'; descriptionKey?: string; google?: boolean; creatorRole?: 'creator' | 'invitee'; repeat?: string; notification?: string };
 type WeekEventElement = { el: HTMLElement; harness: HTMLElement; start: number; end: number; day: string };
 const eventColors = { pink: '#f9c5e7', blue: '#c6edff', yellow: '#fff1d8' };
 const eventClasses = { pink: styles.pinkEvent, blue: styles.blueEvent, yellow: styles.yellowEvent };
-
-const WEEKDAY_EVENTS: MockEvent[][] = [
-  [
-    { titleKey: 'breakfastTogether', start: 9 * 60, end: 9 * 60 + 40, tone: 'yellow', google: true },
-    { titleKey: 'morningTasks', start: 9 * 60 + 10, end: 10 * 60 + 10, tone: 'pink' },
-    { titleKey: 'call', start: 11 * 60, end: 11 * 60 + 25, tone: 'pink' },
-    { titleKey: 'plansTogether', start: 12 * 60 + 30, end: 14 * 60, tone: 'yellow' },
-    { titleKey: 'buyGroceries', start: 13 * 60, end: 13 * 60 + 40, tone: 'pink' },
-    { titleKey: 'walk', start: 18 * 60, end: 19 * 60, tone: 'blue', descriptionKey: 'meetAtPark', creatorRole: 'invitee' },
-    { titleKey: 'eveningAtHome', start: 18 * 60 + 10, end: 20 * 60, tone: 'yellow' },
-  ],
-  [
-    { titleKey: 'tripToCenterTogether', start: 9 * 60, end: 9 * 60 + 40, tone: 'blue', descriptionKey: 'tripToCenterDetails', repeat: 'weekly', notification: '1day' },
-    { titleKey: 'teachingMath', start: 10 * 60 + 15, end: 12 * 60 + 30, tone: 'pink', descriptionKey: 'teachingMathDetails', google: true },
-    { titleKey: 'workMeeting', start: 10 * 60 + 30, end: 11 * 60 + 40, tone: 'yellow' },
-    { titleKey: 'lunch', start: 13 * 60, end: 13 * 60 + 30, tone: 'yellow', google: true },
-    { titleKey: 'pickUpParcel', start: 13 * 60 + 25, end: 13 * 60 + 50, tone: 'pink' },
-    { titleKey: 'dateAtRestaurant', start: 20 * 60, end: 21 * 60, tone: 'blue', descriptionKey: 'tableForTwo' },
-  ],
-  [
-    { titleKey: 'morningRoutine', start: 9 * 60 + 15, end: 9 * 60 + 35, tone: 'pink' },
-    { titleKey: 'classAtNvk', start: 10 * 60 + 30, end: 12 * 60, tone: 'yellow' },
-    { titleKey: 'lunch', start: 13 * 60, end: 13 * 60 + 40, tone: 'pink' },
-    { titleKey: 'helpMom', start: 17 * 60 + 40, end: 18 * 60 + 25, tone: 'pink' },
-  ],
-  [
-    { titleKey: 'tripToCenter', start: 9 * 60, end: 10 * 60, tone: 'blue', descriptionKey: 'getDocuments' },
-    { titleKey: 'workMeeting', start: 10 * 60, end: 12 * 60 + 15, tone: 'pink' },
-    { titleKey: 'walkWithSasha', start: 10 * 60 + 10, end: 11 * 60 + 30, tone: 'yellow' },
-    { titleKey: 'dinner', start: 18 * 60, end: 19 * 60, tone: 'pink', descriptionKey: 'groceriesOnTheWay' },
-  ],
-  [
-    { titleKey: 'breakfast', start: 9 * 60, end: 9 * 60 + 30, tone: 'yellow' },
-    { titleKey: 'teachingMath', start: 10 * 60 + 15, end: 12 * 60 + 30, tone: 'pink', descriptionKey: 'prepareMaterials' },
-    { titleKey: 'lunch', start: 13 * 60, end: 13 * 60 + 40, tone: 'yellow' },
-    { titleKey: 'dateAtRestaurant', start: 20 * 60, end: 21 * 60, tone: 'blue' },
-  ],
-  [
-    { titleKey: 'tripOutOfTown', start: 10 * 60, end: 14 * 60, tone: 'blue', descriptionKey: 'takeWaterAndCamera' },
-    { titleKey: 'buyFlowers', start: 12 * 60, end: 12 * 60 + 20, tone: 'pink' },
-    { titleKey: 'dinner', start: 19 * 60, end: 20 * 60, tone: 'yellow' },
-  ],
-  [
-    { titleKey: 'lateBreakfast', start: 10 * 60, end: 11 * 60, tone: 'yellow' },
-    { titleKey: 'walkInPark', start: 12 * 60, end: 13 * 60 + 30, tone: 'pink', descriptionKey: 'meetAtEntrance' },
-    { titleKey: 'movie', start: 18 * 60 + 30, end: 20 * 60, tone: 'blue' },
-  ],
-];
-
 function formatTime(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-function atTime(date: Date, minutes: number) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(minutes / 60), minutes % 60);
-}
 const monthFormatter = new Intl.DateTimeFormat('ru-RU', { month: 'long' });
 const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' });
 const monthShortFormatter = new Intl.DateTimeFormat('ru-RU', { month: 'short' });
@@ -109,23 +56,6 @@ function weekDates(date: Date) {
   return Array.from({ length: 7 }, (_, index) => addDays(monday, index));
 }
 
-function eventStorageKey(coupleId: string) {
-  return `we-together-calendar-demo-edits-${coupleId}`;
-}
-
-function readEventEdits(coupleId: string): Record<string, CalendarEvent | null> {
-  try {
-    const stored = JSON.parse(localStorage.getItem(eventStorageKey(coupleId)) ?? '{}') as Record<string, CalendarEvent | null>;
-    return Object.fromEntries(Object.entries(stored).map(([id, event]) => [id, event && {
-      ...event,
-      start: new Date(event.start),
-      end: new Date(event.end),
-    }]));
-  } catch {
-    return {};
-  }
-}
-
 export default function CalendarDay() {
   const { t } = useTranslation('calendar');
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()));
@@ -136,12 +66,17 @@ export default function CalendarDay() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
-  const [eventEdits, setEventEdits] = useState<Record<string, CalendarEvent | null>>({});
+  const [serverEvents, setServerEvents] = useState<CalendarEvent[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsError, setEventsError] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [identityRetry, setIdentityRetry] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+  const [responding, setResponding] = useState(false);
   const [eventFormVersion, setEventFormVersion] = useState(0);
   const [monthsOpen, setMonthsOpen] = useState(false);
   const [monthYears, setMonthYears] = useState(() => ({ start: new Date().getFullYear() - 2, end: new Date().getFullYear() + 2 }));
   const [couple, setCouple] = useState<Couple | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
   const todayDate = startOfDay(new Date());
   const calendarRef = useRef<HTMLDivElement>(null);
   const monthPickerRef = useRef<HTMLElement>(null);
@@ -150,6 +85,7 @@ export default function CalendarDay() {
   const weekElements = useRef(new Map<string, WeekEventElement>());
   const layoutFrame = useRef<number | null>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const mutationVersion = useRef(0);
   const dates = useMemo(() => weekDates(selectedDate), [selectedDate]);
   useLayoutEffect(() => {
     if (!monthsOpen) return;
@@ -180,76 +116,63 @@ export default function CalendarDay() {
   };
   useEffect(() => {
     let active = true;
-    getMyCouple().then(value => { if (active) { setEventEdits(readEventEdits(value.id)); setCouple(value); } }).catch(() => {});
-    getMyProfile().then(value => { if (active) setProfile(value); }).catch(() => {});
+    getMyCouple().then(value => { if (active) setCouple(value); }).catch(() => { if (active) setEventsError(true); });
     return () => { active = false; };
-  }, []);
-  useEffect(() => {
-    if (couple) localStorage.setItem(eventStorageKey(couple.id), JSON.stringify(eventEdits));
-  }, [couple, eventEdits]);
+  }, [identityRetry]);
   const changeMonth = (offset: number) => setSelectedDate(previous => new Date(previous.getFullYear(), previous.getMonth() + offset, 1));
   const openDay = (date: Date) => {
     setSelectedDate(startOfDay(date));
     setView('day');
   };
-  const eventDates = useMemo(() => {
-    if (view === 'day') return [selectedDate];
-    const first = addDays(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1), -7);
-    const last = addDays(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0), 7);
-    const days: Date[] = [];
-    for (let date = first; date <= last; date = addDays(date, 1)) days.push(date);
-    return days;
+  const range = useMemo(() => {
+    if (view === 'day') return [startOfDay(selectedDate), addDays(selectedDate, 1)] as const;
+    if (view === 'week') {
+      const start = weekDates(selectedDate)[0];
+      return [start, addDays(start, 7)] as const;
+    }
+    const first = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    const start = weekDates(first)[0];
+    return [start, addDays(start, 42)] as const;
   }, [selectedDate, view]);
-  const demoEvents = useMemo<CalendarEvent[]>(() => eventDates.flatMap(date => WEEKDAY_EVENTS[(date.getDay() + 6) % 7].map((event, index) => ({
-    id: `demo-${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${index}`,
-    title: t(`demoEvents.${event.titleKey}`),
-    start: atTime(date, event.start),
-    end: atTime(date, event.end),
-    tone: event.tone,
-    description: event.descriptionKey ? t(`demoEvents.${event.descriptionKey}`) : undefined,
-    google: event.google,
-    repeat: event.repeat,
-    notification: event.notification,
-    creatorRole: event.creatorRole ?? (event.tone === 'yellow' ? 'invitee' : 'creator'),
-    status: event.tone === 'blue' ? 'pending' as const : undefined,
-  }))), [eventDates, t]);
-  const calendarEvents = useMemo<CalendarEvent[]>(() => {
-    const overridden = demoEvents.flatMap(event => {
-      const edit = eventEdits[event.id];
-      return edit === null ? [] : [edit ?? event];
-    });
-    const custom = Object.values(eventEdits).filter((event): event is CalendarEvent => Boolean(event?.id.startsWith('custom-')));
-    if (view !== 'month') return [...overridden, ...custom];
-    const recurring = [
-      { date: couple?.together_since, title: t('milestones.anniversary') },
-      { date: couple?.wedding_date, title: t('milestones.wedding') },
-      { date: profile?.birthday ?? profile?.birth_date ?? couple?.members.find(member => member.id === profile?.id)?.birthday ?? couple?.members.find(member => member.id === profile?.id)?.birth_date, title: t('milestones.birthday', { name: profile?.display_name ?? '' }) },
-      ...((couple?.members ?? []).filter(member => member.id !== profile?.id).map(member => ({
-        date: member.birthday ?? member.birth_date,
-        title: t('milestones.birthday', { name: member.display_name }),
-      }))),
-    ];
-    const years = [selectedDate.getFullYear() - 1, selectedDate.getFullYear(), selectedDate.getFullYear() + 1];
-    return [...overridden, ...custom, ...recurring.flatMap((item, index) => {
-      const match = item.date?.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (!match) return [];
-      return years.flatMap(year => {
-        const date = new Date(year, Number(match[2]) - 1, Number(match[3]));
-        if (date.getMonth() !== Number(match[2]) - 1) return [];
-        return [{ id: `milestone-${index}-${year}`, title: item.title, start: date, end: new Date(year, Number(match[2]) - 1, Number(match[3]), 23, 59), allDay: true, tone: 'pink' as const, creatorRole: 'creator' as const, readOnly: true }];
-      });
-    })];
-  }, [demoEvents, eventEdits, view, couple, profile, selectedDate, t]);
-  const selectedEvent = selectedEventId ? calendarEvents.find(event => event.id === selectedEventId) ?? eventEdits[selectedEventId] ?? null : null;
+  const rangeStart = range[0].getTime();
+  const rangeEnd = range[1].getTime();
+  useEffect(() => {
+    if (!couple) return;
+    let active = true;
+    queueMicrotask(() => { if (active) { setEventsLoading(true); setEventsError(false); } });
+    listCalendarEvents(new Date(rangeStart), new Date(rangeEnd))
+      .then(items => { if (active) setServerEvents(items.map(item => fromCalendarApi(item, couple))); })
+      .catch(() => { if (active) { setServerEvents([]); setEventsError(true); } })
+      .finally(() => { if (active) setEventsLoading(false); });
+    return () => { active = false; };
+  }, [couple, rangeStart, rangeEnd, refreshVersion]);
+  useEffect(() => {
+    if (!couple) return;
+    const refreshIfVisible = () => {
+      if (document.visibilityState === 'visible') setRefreshVersion(version => version + 1);
+    };
+    const timer = window.setInterval(refreshIfVisible, 60_000);
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    window.addEventListener('focus', refreshIfVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
+      window.removeEventListener('focus', refreshIfVisible);
+    };
+  }, [couple]);
+  const calendarEvents = serverEvents;
+  const selectedEvent = selectedEventId ? calendarEvents.find(event => event.id === selectedEventId) ?? null : null;
   const events = useMemo(() => calendarEvents.map(event => ({
     id: event.id,
     title: event.title,
     start: event.start,
-    end: event.end,
+    end: event.allDay ? startOfDay(addDays(event.end, 1)) : event.end,
     allDay: event.allDay,
     color: eventColors[event.tone],
     contrastColor: '#242328',
-    className: event.readOnly ? styles.monthMilestone : eventClasses[event.tone],
+    className: event.readOnly && view === 'month'
+      ? `${styles.monthMilestone}${event.tone === 'pink' ? ` ${styles.monthMilestonePink}` : event.tone === 'yellow' ? ` ${styles.monthMilestoneYellow}` : ''}`
+      : `${eventClasses[event.tone]}${event.allDay ? ` ${styles.allDayEvent}` : ''}`,
     extendedProps: { description: event.description, google: event.google, tone: event.tone, milestone: event.readOnly, duration: (event.end.getTime() - event.start.getTime()) / 60000 },
   })), [calendarEvents]);
 
@@ -416,6 +339,11 @@ export default function CalendarDay() {
         </nav>}
       </header>
 
+      {eventsError && <Alert type="error" showIcon message={t('errors.load')} action={<Button size="small" onClick={() => {
+        setEventsError(false);
+        if (couple) setRefreshVersion(version => version + 1);
+        else setIdentityRetry(version => version + 1);
+      }}>{t('errors.retry')}</Button>} />}
       <div
         ref={calendarRef}
         className={`${styles.calendar}${view === 'week' ? ` ${styles.weekCalendar}` : view === 'month' ? ` ${styles.monthCalendar}${monthsOpen ? ` ${styles.monthPickerOpenCalendar}` : ''}` : ''}`}
@@ -445,7 +373,8 @@ export default function CalendarDay() {
           initialView={calendarViews[view]}
           initialDate={selectedDate}
           headerToolbar={false}
-          allDaySlot={false}
+          allDaySlot={view !== 'month' && calendarEvents.some(event => event.allDay)}
+          allDayHeaderContent={() => null}
           dayHeaders={view !== 'day'}
           height="100%"
           expandRows={view === 'month'}
@@ -464,7 +393,15 @@ export default function CalendarDay() {
           navLinks={view === 'month'}
           navLinkDayClick={openDay}
           dateClick={view === 'month' ? info => openDay(info.date) : undefined}
-          eventClick={info => { setSelectedEventId(info.event.id); setDetailOpen(true); }}
+          eventClick={info => {
+            const eventId = info.event.id;
+            setSelectedEventId(eventId);
+            setDetailOpen(true);
+            const currentMutationVersion = mutationVersion.current;
+            getCalendarEvent(eventId)
+              .then(item => { if (mutationVersion.current === currentMutationVersion) setServerEvents(previous => previous.map(event => event.id === eventId ? fromCalendarApi(item, couple) : event)); })
+              .catch(() => message.error(t('errors.load')));
+          }}
           dayMaxEvents={view === 'month' ? 4 : undefined}
           moreLinkContent={view === 'month' ? () => '...' : undefined}
           moreLinkClass={view === 'month' ? styles.monthMoreLink : undefined}
@@ -482,7 +419,7 @@ export default function CalendarDay() {
             : sameDay(info.date, selectedDate) ? styles.selectedWeekDay : '' : undefined}
           events={events}
           eventDidMount={info => {
-            if (info.view.type !== 'timeGridWeek' || !info.event.start || !info.event.end || !info.el.parentElement) return;
+            if (info.view.type !== 'timeGridWeek' || info.event.allDay || !info.event.start || !info.event.end || !info.el.parentElement) return;
             const start = info.event.start;
             const end = info.event.end;
             const harness = info.el.parentElement;
@@ -499,20 +436,21 @@ export default function CalendarDay() {
           eventWillUnmount={info => { weekElements.current.delete(info.event.id); }}
           eventContent={info => {
             const { description, google, duration } = info.event.extendedProps;
-            if (view === 'month') return <span className={info.event.extendedProps.milestone ? styles.monthMilestoneText : styles.monthEventText} style={info.event.extendedProps.milestone ? undefined : { color: { pink: '#ea006b', blue: '#006da0', yellow: '#f39800' }[info.event.extendedProps.tone as MockEvent['tone']] }} title={info.event.title}>
-              {!info.event.extendedProps.milestone && <span className={styles.monthEventDot} style={{ backgroundColor: eventColors[info.event.extendedProps.tone as MockEvent['tone']] }} />}
+            if (view === 'month') return <span className={info.event.extendedProps.milestone ? styles.monthMilestoneText : styles.monthEventText} style={info.event.extendedProps.milestone ? undefined : { color: { pink: '#ea006b', blue: '#006da0', yellow: '#f39800' }[info.event.extendedProps.tone as CalendarEvent['tone']] }} title={info.event.title}>
+              {!info.event.extendedProps.milestone && <span className={styles.monthEventDot} style={{ backgroundColor: eventColors[info.event.extendedProps.tone as CalendarEvent['tone']] }} />}
               <span className={styles.monthEventTitle}>{info.event.title}</span>
             </span>;
             return (
               <div className={`${styles.eventContent}${view === 'week' ? ` ${styles.weekEventContent}` : ''}`}>
                 <span className={styles.eventTitle}>{info.event.title}</span>
                 {google && view !== 'week' && <span className={styles.google} aria-label={t('googleImported')}>G</span>}
-                {view === 'day' && duration >= 30 && <span className={styles.eventTime}>{formatTime(info.event.start!.getHours() * 60 + info.event.start!.getMinutes())}–{formatTime(info.event.end!.getHours() * 60 + info.event.end!.getMinutes())}</span>}
-                {view === 'day' && duration > 45 && description && <span className={styles.eventDescription}>{description}</span>}
+                {view === 'day' && !info.event.allDay && duration >= 30 && <span className={styles.eventTime}>{formatTime(info.event.start!.getHours() * 60 + info.event.start!.getMinutes())}–{formatTime(info.event.end!.getHours() * 60 + info.event.end!.getMinutes())}</span>}
+                {view === 'day' && !info.event.allDay && duration > 45 && description && <span className={styles.eventDescription}>{description}</span>}
               </div>
             );
           }}
         />
+        {eventsLoading && <Spin className={styles.loading} aria-label={t('loading')} />}
       </div>
       <CalendarSidebar
         open={sidebarOpen}
@@ -528,23 +466,35 @@ export default function CalendarDay() {
       <CalendarEventDetailsModal
         event={selectedEvent}
         role={couple?.my_role}
+        responding={responding}
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
         onEdit={() => {
-          if (!selectedEvent || selectedEvent.readOnly || selectedEvent.creatorRole !== (couple?.my_role ?? 'creator')) return;
+          if (!selectedEvent || selectedEvent.readOnly) return;
           setEditingEvent(selectedEvent);
           setEventFormVersion(version => version + 1);
           setDetailOpen(false);
           setEventModalOpen(true);
         }}
         onDelete={() => {
-          if (!selectedEvent || selectedEvent.readOnly || selectedEvent.creatorRole !== (couple?.my_role ?? 'creator')) return;
+          if (!selectedEvent || selectedEvent.readOnly) return;
           setDetailOpen(false);
           setDeleteOpen(true);
         }}
-        onRespond={status => {
-          if (!selectedEvent || selectedEvent.tone !== 'blue' || selectedEvent.creatorRole === (couple?.my_role ?? 'creator') || selectedEvent.status !== 'pending') return;
-          setEventEdits(previous => ({ ...previous, [selectedEvent.id]: { ...selectedEvent, status } }));
+        onRespond={async status => {
+          if (!selectedEvent || selectedEvent.agreementVersion === undefined || responding) return;
+          setResponding(true);
+          try {
+            const updated = await respondToCalendarEvent(selectedEvent.id, status === 'accepted' ? 'confirm' : 'decline', selectedEvent.agreementVersion);
+            mutationVersion.current += 1;
+            setServerEvents(previous => previous.map(event => event.id === selectedEvent.id ? fromCalendarApi(updated, couple) : event));
+            setRefreshVersion(version => version + 1);
+          } catch {
+            message.error(t('errors.save'));
+            setRefreshVersion(version => version + 1);
+          } finally {
+            setResponding(false);
+          }
         }}
       />
       <CalendarEventModal
@@ -554,11 +504,27 @@ export default function CalendarDay() {
         role={couple?.my_role}
         event={editingEvent}
         onClose={() => setEventModalOpen(false)}
-        onSave={event => {
-          setEventEdits(previous => ({ ...previous, [event.id]: event }));
-          setSelectedEventId(event.id);
-          setEventModalOpen(false);
-          setDetailOpen(true);
+        onSave={async event => {
+          try {
+            const payload: ReturnType<typeof toCalendarApi> & { version?: number } = toCalendarApi(event);
+            const repeatChanged = Boolean(editingEvent && event.repeat !== editingEvent.repeat);
+            if (editingEvent && !repeatChanged) delete payload.recurrence;
+            if (editingEvent && (event.notification === editingEvent.notification || (!editingEvent.notification && event.notification === 'default'))) delete payload.reminders;
+            if (repeatChanged && event.repeat === 'none') payload.recurrence = null;
+            if (editingEvent?.agreementVersion !== undefined) payload.version = editingEvent.agreementVersion;
+            const saved = editingEvent
+              ? await updateCalendarEvent(editingEvent.id, payload, editingEvent.recurringEventId ? repeatChanged ? 'series' : 'occurrence' : undefined)
+              : await createCalendarEvent({ ...payload, kind: event.tone === 'blue' ? 'date' : 'event' });
+            mutationVersion.current += 1;
+            const next = fromCalendarApi(saved, couple);
+            setServerEvents(previous => [...previous.filter(item => item.id !== (editingEvent?.id ?? next.id)), next]);
+            setSelectedEventId(next.id);
+            setEventModalOpen(false);
+            setDetailOpen(true);
+            setRefreshVersion(version => version + 1);
+          } catch {
+            message.error(t('errors.save'));
+          }
         }}
       />
       <WarningModal
@@ -569,12 +535,21 @@ export default function CalendarDay() {
         ariaLabel={t('details.deleteTitle')}
         actions={[
           { label: t('details.cancel'), variant: 'secondary', onClick: () => { setDeleteOpen(false); setDetailOpen(true); } },
-          { label: t('details.deleteConfirm'), onClick: () => {
-            if (selectedEvent && !selectedEvent.readOnly && selectedEvent.creatorRole === (couple?.my_role ?? 'creator')) {
-              setEventEdits(previous => ({ ...previous, [selectedEvent.id]: null }));
+          { label: t('details.deleteConfirm'), onClick: async () => {
+            if (!selectedEvent || selectedEvent.readOnly || deleting) return;
+            setDeleting(true);
+            try {
+              await deleteCalendarEvent(selectedEvent.id);
+              mutationVersion.current += 1;
+              setServerEvents(previous => previous.filter(event => event.id !== selectedEvent.id));
+              setDeleteOpen(false);
+              setSelectedEventId(null);
+              setRefreshVersion(version => version + 1);
+            } catch {
+              message.error(t('errors.delete'));
+            } finally {
+              setDeleting(false);
             }
-            setDeleteOpen(false);
-            setSelectedEventId(null);
           } },
         ]}
       />

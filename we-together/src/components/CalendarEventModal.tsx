@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BellOutlined, ReloadOutlined, UnorderedListOutlined } from '@ant-design/icons';
-import { Button, DatePicker, Input, Modal, Radio, Select, Switch, TimePicker } from 'antd';
+import { Alert, Button, DatePicker, Input, Modal, Radio, Select, Switch, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import 'dayjs/locale/ru';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,7 @@ type CalendarEventModalProps = {
   formVersion: number;
   role?: CoupleRole;
   event?: CalendarEvent | null;
-  onSave: (event: CalendarEvent) => void;
+  onSave: (event: CalendarEvent) => Promise<void>;
   onClose: () => void;
 };
 
@@ -40,9 +40,10 @@ export default function CalendarEventModal({ open, selectedDate, formVersion, ro
   );
 }
 
-function EventForm({ selectedDate, role, event, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; onSave: (event: CalendarEvent) => void }) {
+function EventForm({ selectedDate, role, event, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; onSave: (event: CalendarEvent) => Promise<void> }) {
   const { t } = useTranslation('calendar');
   const [name, setName] = useState(event?.title ?? '');
+  const [saving, setSaving] = useState(false);
   const [calendar, setCalendar] = useState<'mine' | 'shared'>(event?.tone === 'blue' ? 'shared' : 'mine');
   const [allDay, setAllDay] = useState(event?.allDay ?? false);
   const [startDate, setStartDate] = useState<Dayjs>(() => dayjs(event?.start ?? selectedDate));
@@ -50,23 +51,25 @@ function EventForm({ selectedDate, role, event, onSave }: { selectedDate: Date; 
   const [startTime, setStartTime] = useState<Dayjs>(() => dayjs(event?.start ?? selectedDate).hour(event ? event.start.getHours() : 16).minute(event ? event.start.getMinutes() : 0));
   const [endTime, setEndTime] = useState<Dayjs>(() => dayjs(event?.end ?? selectedDate).hour(event ? event.end.getHours() : 18).minute(event ? event.end.getMinutes() : 0));
   const [repeat, setRepeat] = useState(event?.repeat ?? 'none');
-  const [notification, setNotification] = useState<string | undefined>(event?.notification);
+  const [notification, setNotification] = useState(event?.notification ?? 'default');
   const [description, setDescription] = useState(event?.description ?? '');
   const start = startDate.hour(allDay ? 0 : startTime.hour()).minute(allDay ? 0 : startTime.minute()).toDate();
   const end = endDate.hour(allDay ? 23 : endTime.hour()).minute(allDay ? 59 : endTime.minute()).toDate();
-  const canSave = name.trim().length > 0 && end.getTime() > start.getTime();
+  const cannotClearDescription = Boolean(event?.description && !description.trim());
+  const sharedRepeatUnsupported = calendar === 'shared' && repeat !== 'none';
+  const canSave = name.trim().length > 0 && end.getTime() > start.getTime() && !cannotClearDescription && !sharedRepeatUnsupported && !saving;
 
-  const save = () => {
+  const save = async () => {
     if (!canSave) return;
     const creatorRole = event?.creatorRole ?? role ?? 'creator';
-    onSave({
-      id: event?.id ?? `custom-${crypto.randomUUID()}`,
+    setSaving(true);
+    try { await onSave({
+      id: event?.id ?? '',
       title: name.trim(), start, end, allDay,
       tone: calendar === 'shared' ? 'blue' : creatorRole === 'creator' ? 'pink' : 'yellow',
       description: description.trim(), google: event?.google, repeat, notification,
       creatorRole,
-      status: calendar === 'shared' ? 'pending' : undefined,
-    });
+    }); } finally { setSaving(false); }
   };
 
   return (
@@ -141,8 +144,7 @@ function EventForm({ selectedDate, role, event, onSave }: { selectedDate: Date; 
               className={styles.select}
               value={notification}
               onChange={setNotification}
-              placeholder={t('event.notificationPlaceholder')}
-              options={['none', '10min', '30min', '1hour', '1day', '1week'].map(value => ({ value, label: t(`event.notification.${value}`) }))}
+              options={['default', 'none', '10min', '30min', '1hour', '1day', '1week'].map(value => ({ value, label: t(`event.notification.${value}`) }))}
               aria-label={t('event.notificationPlaceholder')}
             />
           </div>
@@ -151,8 +153,10 @@ function EventForm({ selectedDate, role, event, onSave }: { selectedDate: Date; 
         <div className={styles.activitySection}>
           <Button className={styles.activityButton} disabled block>{t('event.linkActivity')}</Button>
         </div>
+        {cannotClearDescription && <Alert type="warning" showIcon message={t('errors.descriptionRequired')} />}
+        {sharedRepeatUnsupported && <Alert type="warning" showIcon message={t('errors.sharedRepeatUnsupported')} />}
         <div className={styles.footer}>
-          <Button className={styles.saveButton} disabled={!canSave} onClick={save} block>{t('event.save')}</Button>
+          <Button className={styles.saveButton} disabled={!canSave} loading={saving} onClick={save} block>{t('event.save')}</Button>
         </div>
     </div>
   );
