@@ -7,6 +7,7 @@
     "emailUnavailable": "Почта пока недоступна",
     "relationshipStart": "Начало отношений",
     "weddingDate": "Дата свадьбы",
+    "connectSpace": "Подключить пространство",
     "settingsPage": {
         "exitWarning": {
             "title": "Есть несохранённые изменения?",

@@ -14,6 +14,7 @@ import { filledButton } from "../../styles/components-styles/button.css";
 import { page } from "../../styles/components-styles/background.css";
 import {
   profileContent,
+  profileConnectButton,
   profileDetailIcon,
   profileDetailRow,
   profileDetailValue,
@@ -35,7 +36,7 @@ import Footer from "../Footer";
 import Header from "../Header";
 import ProfileHeader from "../ProfileHeader";
 import Text from "antd/es/typography/Text";
-import { HeartOutlined, MailOutlined, ProfileOutlined, RubyOutlined } from "@ant-design/icons";
+import { HeartOutlined, MailOutlined, PlusCircleOutlined, ProfileOutlined, RubyOutlined } from "@ant-design/icons";
 import CardLink from "../CardLink";
 
 type ProfileState =
@@ -178,6 +179,12 @@ const Profile = () => {
               }}>{t("retry")}</Button>
             )}
             <CardLink leftIcon={<ProfileOutlined />} menuTitle={t("questionnaire.me")} menuDescription={t("questionnaire.myPlaceholder")} color="#EA006B" onClick={handleClickMyQuestions} />
+          </>
+        )}
+        {state.status === "ready" && !space && (
+          <>
+            <Divider className={profileDivider} variant="dotted" size="small" />
+            <Button className={`${filledButton} ${profileConnectButton}`} icon={<PlusCircleOutlined />} size="large" shape="round" onClick={() => navigate("/cloud/actions")}>{t("connectSpace")}</Button>
           </>
         )}
         {partner && (

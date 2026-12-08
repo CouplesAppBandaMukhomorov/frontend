@@ -99,6 +99,6 @@ export function getMyCouple(): Promise<Couple> {
   return apiRequest<Couple>("/couples/me");
 }
 
-export function updateCoupleQuestionnaire(questionnaire: SharedQuestionnaire, dates?: { together_since: string; wedding_date: string | null }): Promise<Couple> {
-  return apiRequest<Couple>("/couples/me", { method: "PATCH", body: JSON.stringify({ questionnaire, ...dates }) });
+export function updateCoupleQuestionnaire(questionnaire: SharedQuestionnaire, changes?: Partial<Pick<Couple, "title" | "together_since" | "wedding_date">>): Promise<Couple> {
+  return apiRequest<Couple>("/couples/me", { method: "PATCH", body: JSON.stringify({ questionnaire, ...changes }) });
 }

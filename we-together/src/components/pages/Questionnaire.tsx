@@ -186,6 +186,7 @@ const Questionnaire = () => {
   const [personalCouple, setPersonalCouple] = useState<CoupleQuestionnaire>({});
   const [personalCoupleVersion, setPersonalCoupleVersion] = useState<string | null>(null);
   const [shared, setShared] = useState<SharedQuestionnaire>({});
+  const [spaceName, setSpaceName] = useState("");
   const [togetherSince, setTogetherSince] = useState("");
   const [weddingDate, setWeddingDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -210,6 +211,7 @@ const Questionnaire = () => {
       setPersonalCouple(flattenCoupleQuestionnaire(profile.couple_questionnaire ?? member?.couple_questionnaire));
       setPersonalCoupleVersion(profile.couple_questionnaire_version ?? null);
       setShared(result.questionnaire ?? {});
+      setSpaceName(result.title);
       setTogetherSince(result.together_since);
       setWeddingDate(result.wedding_date);
       setError("");
@@ -273,6 +275,7 @@ const Questionnaire = () => {
       setError(t("ui.incompleteQuestion"));
       return;
     }
+    if (kind === "couple" && !spaceName.trim()) { setError(t("ui.requiredSpaceName")); setEditTab("dates"); return; }
     if (kind === "couple" && !togetherSince) { setError(t("ui.requiredDate")); setEditTab("dates"); return; }
     const personalChanged = JSON.stringify(personalCouple) !== JSON.stringify(backup?.personalCouple);
     if (personalChanged && !personalCoupleVersion) { setError(t("ui.coupleAnswersUnavailable")); return; }
@@ -281,11 +284,14 @@ const Questionnaire = () => {
     setError("");
     try {
       if (kind === "couple") {
-        const dates = togetherSince !== couple?.together_since || weddingDate !== couple?.wedding_date
-          ? { together_since: togetherSince, wedding_date: weddingDate } : undefined;
-        const updated = await updateCoupleQuestionnaire(shared, dates);
+        const changes: Partial<Pick<Couple, "title" | "together_since" | "wedding_date">> = {};
+        if (spaceName.trim() !== couple?.title) changes.title = spaceName.trim();
+        if (togetherSince !== couple?.together_since) changes.together_since = togetherSince;
+        if (weddingDate !== couple?.wedding_date) changes.wedding_date = weddingDate;
+        const updated = await updateCoupleQuestionnaire(shared, changes);
         setShared(updated.questionnaire ?? {});
         setCouple(updated);
+        setSpaceName(updated.title);
         if (personalChanged) {
           const profile = await updateMyQuestionnaires(self, personalCouple, personalCoupleVersion!);
           setPersonalCoupleVersion(profile.couple_questionnaire_version ?? null);
@@ -335,17 +341,17 @@ const Questionnaire = () => {
       setSelf(backup.self);
       setPersonalCouple(backup.personalCouple);
       setShared(backup.shared);
-      if (couple) { setTogetherSince(couple.together_since); setWeddingDate(couple.wedding_date); }
+      if (couple) { setSpaceName(couple.title); setTogetherSince(couple.together_since); setWeddingDate(couple.wedding_date); }
     }
     setError("");
     setEditing(false);
   };
 
   const handleBackFromEditing = () => {
-    const datesChanged = kind === "couple" && couple !== null && (
-      togetherSince !== couple.together_since || weddingDate !== couple.wedding_date
+    const importantChanged = kind === "couple" && couple !== null && (
+      spaceName !== couple.title || togetherSince !== couple.together_since || weddingDate !== couple.wedding_date
     );
-    if (changedSections().length > 0 || datesChanged) setExitWarningOpen(true);
+    if (changedSections().length > 0 || importantChanged) setExitWarningOpen(true);
     else cancelEditing();
   };
 
@@ -366,6 +372,7 @@ const Questionnaire = () => {
           {tabs.map(tab => <button key={tab.key} type="button" className={tab.key === editTab ? questionnaireTabActive : questionnaireTab} aria-current={tab.key === editTab ? "page" : undefined} onClick={() => { setEditTab(tab.key); window.scrollTo(0, 0); }}>{tab.title}</button>)}
         </nav>
         {kind === "couple" ? editTab === "dates" ? <div className={coupleEditorFields}>
+          <label className={coupleEditorField}><span className={coupleEditorLabel}>{t("ui.spaceName")} *</span><Input value={spaceName} onChange={event => setSpaceName(event.target.value)} status={spaceName.trim() ? undefined : "error"} /></label>
           <label className={coupleEditorField}><span className={coupleEditorLabel}>{t("ui.relationshipStart")} *</span><DatePicker className={coupleDateInput} value={togetherSince ? dayjs(togetherSince) : null} onChange={value => setTogetherSince(value?.format("YYYY-MM-DD") ?? "")} format="DD.MM.YYYY" allowClear /></label>
           <label className={coupleEditorField}><span className={coupleEditorLabel}>{t("ui.weddingDate")}</span><DatePicker className={coupleDateInput} value={weddingDate ? dayjs(weddingDate) : null} onChange={value => setWeddingDate(value?.format("YYYY-MM-DD") ?? null)} format="DD.MM.YYYY" allowClear /></label>
         </div> : activeCoupleSection ? <div className={coupleEditorFields}>{activeCoupleSection.fields.map(([key, label, source]) => <div className={coupleEditorField} key={key}>

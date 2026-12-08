@@ -81,6 +81,12 @@ export const profileDivider = style({
     margin: 0,
 });
 
+export const profileConnectButton = style({
+    width: '100%',
+    maxWidth: '343px',
+    minHeight: '44px',
+});
+
 export const spaceTitle = style({
     display: 'flex',
     alignItems: 'center',
