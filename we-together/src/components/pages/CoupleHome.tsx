@@ -14,6 +14,7 @@ import { page } from "../../styles/components-styles/background.css";
 import Background from "../Background";
 import Footer from "../Footer";
 import CalendarDay from "./CalendarDay";
+import HomeDashboard from "./HomeDashboard";
 
 type HomeState =
   | { status: "loading"; couple: CouplePreview | undefined }
@@ -65,6 +66,7 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
 
   if (state.status === "noCouple") return <Navigate to="/cloud/actions" replace />;
   if (state.status === "unauthorized") return <Navigate to="/login" replace />;
+  if (section === "home" && state.status === "ready") return <HomeDashboard couple={state.couple} />;
 
   const { couple } = state;
   const [first, second] = couple?.members ?? [];

@@ -8,6 +8,7 @@ import ruLocale from '@fullcalendar/react/locales/ru';
 import { CaretDownOutlined, MenuOutlined } from '@ant-design/icons';
 import { Alert, Button, message, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
 import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/theme.css';
 import '@fullcalendar/react/themes/classic/palette.css';
@@ -58,10 +59,14 @@ function weekDates(date: Date) {
 
 export default function CalendarDay() {
   const { t } = useTranslation('calendar');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const quickCreateDate = new URLSearchParams(location.search).get('create') === 'date';
+  const notificationEventId = new URLSearchParams(location.search).get('event');
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()));
   const [view, setView] = useState<CalendarView>('day');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [eventModalOpen, setEventModalOpen] = useState(quickCreateDate);
   const [detailOpen, setDetailOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -85,6 +90,7 @@ export default function CalendarDay() {
   const weekElements = useRef(new Map<string, WeekEventElement>());
   const layoutFrame = useRef<number | null>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const openedNotificationEventId = useRef<string | null>(null);
   const mutationVersion = useRef(0);
   const dates = useMemo(() => weekDates(selectedDate), [selectedDate]);
   useLayoutEffect(() => {
@@ -119,6 +125,19 @@ export default function CalendarDay() {
     getMyCouple().then(value => { if (active) setCouple(value); }).catch(() => { if (active) setEventsError(true); });
     return () => { active = false; };
   }, [identityRetry]);
+  useEffect(() => {
+    if (!notificationEventId) return;
+    let active = true;
+    getCalendarEvent(notificationEventId).then(event => {
+      if (!active) return;
+      const start = event.start.date ? new Date(`${event.start.date}T12:00:00`) : new Date(event.start.date_time ?? '');
+      if (!Number.isNaN(start.getTime())) {
+        setSelectedDate(startOfDay(start));
+        setView('day');
+      }
+    }).catch(() => { if (active) setEventsError(true); });
+    return () => { active = false; };
+  }, [notificationEventId]);
   const changeMonth = (offset: number) => setSelectedDate(previous => new Date(previous.getFullYear(), previous.getMonth() + offset, 1));
   const openDay = (date: Date) => {
     setSelectedDate(startOfDay(date));
@@ -161,6 +180,16 @@ export default function CalendarDay() {
     };
   }, [couple]);
   const calendarEvents = serverEvents;
+  useEffect(() => {
+    if (!notificationEventId || openedNotificationEventId.current === notificationEventId) return;
+    if (serverEvents.some(event => event.id === notificationEventId)) {
+      openedNotificationEventId.current = notificationEventId;
+      queueMicrotask(() => {
+        setSelectedEventId(notificationEventId);
+        setDetailOpen(true);
+      });
+    }
+  }, [notificationEventId, serverEvents]);
   const selectedEvent = selectedEventId ? calendarEvents.find(event => event.id === selectedEventId) ?? null : null;
   const events = useMemo(() => calendarEvents.map(event => ({
     id: event.id,
@@ -503,7 +532,8 @@ export default function CalendarDay() {
         formVersion={eventFormVersion}
         role={couple?.my_role}
         event={editingEvent}
-        onClose={() => setEventModalOpen(false)}
+        initialCalendar={quickCreateDate ? 'shared' : 'mine'}
+        onClose={() => { setEventModalOpen(false); if (quickCreateDate) navigate('/calendar', { replace: true }); }}
         onSave={async event => {
           try {
             const payload: ReturnType<typeof toCalendarApi> & { version?: number } = toCalendarApi(event);
@@ -520,6 +550,7 @@ export default function CalendarDay() {
             setServerEvents(previous => [...previous.filter(item => item.id !== (editingEvent?.id ?? next.id)), next]);
             setSelectedEventId(next.id);
             setEventModalOpen(false);
+            if (quickCreateDate) navigate('/calendar', { replace: true });
             setDetailOpen(true);
             setRefreshVersion(version => version + 1);
           } catch {

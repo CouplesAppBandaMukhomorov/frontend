@@ -15,11 +15,12 @@ type CalendarEventModalProps = {
   formVersion: number;
   role?: CoupleRole;
   event?: CalendarEvent | null;
+  initialCalendar?: 'mine' | 'shared';
   onSave: (event: CalendarEvent) => Promise<void>;
   onClose: () => void;
 };
 
-export default function CalendarEventModal({ open, selectedDate, formVersion, role, event, onSave, onClose }: CalendarEventModalProps) {
+export default function CalendarEventModal({ open, selectedDate, formVersion, role, event, initialCalendar, onSave, onClose }: CalendarEventModalProps) {
   const { t } = useTranslation('calendar');
 
   return (
@@ -35,16 +36,16 @@ export default function CalendarEventModal({ open, selectedDate, formVersion, ro
       aria-label={t(event ? 'event.editTitle' : 'event.title')}
       styles={{ mask: { backgroundColor: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(2px)', WebkitBackdropFilter: 'blur(2px)' } }}
     >
-      <EventForm key={formVersion} selectedDate={selectedDate} role={role} event={event} onSave={onSave} />
+      <EventForm key={formVersion} selectedDate={selectedDate} role={role} event={event} initialCalendar={initialCalendar} onSave={onSave} />
     </Modal>
   );
 }
 
-function EventForm({ selectedDate, role, event, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; onSave: (event: CalendarEvent) => Promise<void> }) {
+function EventForm({ selectedDate, role, event, initialCalendar, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; initialCalendar?: 'mine' | 'shared'; onSave: (event: CalendarEvent) => Promise<void> }) {
   const { t } = useTranslation('calendar');
   const [name, setName] = useState(event?.title ?? '');
   const [saving, setSaving] = useState(false);
-  const [calendar, setCalendar] = useState<'mine' | 'shared'>(event?.tone === 'blue' ? 'shared' : 'mine');
+  const [calendar, setCalendar] = useState<'mine' | 'shared'>(event?.tone === 'blue' ? 'shared' : initialCalendar ?? 'mine');
   const [allDay, setAllDay] = useState(event?.allDay ?? false);
   const [startDate, setStartDate] = useState<Dayjs>(() => dayjs(event?.start ?? selectedDate));
   const [endDate, setEndDate] = useState<Dayjs>(() => dayjs(event?.end ?? selectedDate));

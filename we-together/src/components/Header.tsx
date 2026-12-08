@@ -46,6 +46,7 @@ const Header = ({ type, backState, onBack, rightAction }: HeaderProps) => {
             {type === 'logo' && (
                 <header className={header}>
                     <img height={40} width={120} src={logo} alt={t('together')}></img>
+                    {rightAction && <span>{rightAction}</span>}
                 </header>
             )}
         </>

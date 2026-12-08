@@ -14,6 +14,7 @@ import CoupleHome from './components/pages/CoupleHome';
 import Profile from './components/pages/Profile';
 import ProfileSettings from './components/pages/ProfileSettings';
 import Questionnaire from './components/pages/Questionnaire';
+import Notifications from './components/pages/Notifications';
 
 function AppRoutes() {
   const location = useLocation();
@@ -28,6 +29,7 @@ function AppRoutes() {
             <Route path='/profile' element={<Profile />}/>
             <Route path='/profile/settings' element={<ProfileSettings />}/>
             <Route path='/questions/:kind' element={<Questionnaire />}/>
+            <Route path='/notifications' element={<Notifications />}/>
             <Route path='/landing' element={<Landing />}/>
             <Route path='/login' element={<Login />}/>
             <Route path='/register' element={<Register />}/>

@@ -23,7 +23,10 @@ type WarningModalProps = {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
-  image: { src: string; alt?: string };
+  image?: { src: string; alt?: string };
+  illustration?: ReactNode;
+  titleFirst?: boolean;
+  className?: string;
   children?: ReactNode;
   actions: readonly [WarningModalAction, WarningModalAction?];
   ariaLabel?: string;
@@ -34,6 +37,9 @@ export default function WarningModal({
   onClose,
   title,
   image,
+  illustration,
+  titleFirst = false,
+  className,
   children,
   actions,
   ariaLabel,
@@ -46,15 +52,16 @@ export default function WarningModal({
       footer={null}
       closable={false}
       width={375}
-      className={warningModal}
+      className={`${warningModal}${className ? ` ${className}` : ""}`}
       transitionName="warning-modal-slide"
       aria-label={ariaLabel ?? (typeof title === "string" ? title : "Предупреждение")}
       styles={{ mask: { backgroundColor: "rgba(0, 0, 0, 0.3)", backdropFilter: "blur(2px)", WebkitBackdropFilter: "blur(2px)" } }}
     >
       <div className={warningModalSheet}>
         <span className={warningModalHandle} aria-hidden="true" />
-        <img className={warningModalImage} src={image.src} alt={image.alt ?? ""} />
-        {title && <h2 className={warningModalTitle}>{title}</h2>}
+        {titleFirst && title && <h2 className={warningModalTitle}>{title}</h2>}
+        {illustration ?? (image && <img className={warningModalImage} src={image.src} alt={image.alt ?? ""} />)}
+        {!titleFirst && title && <h2 className={warningModalTitle}>{title}</h2>}
         {children && <div className={warningModalContent}>{children}</div>}
         <div className={warningModalActions}>
           {actions.map((action, index) => action && (
