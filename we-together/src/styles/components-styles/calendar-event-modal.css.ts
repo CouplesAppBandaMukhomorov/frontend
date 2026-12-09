@@ -195,6 +195,9 @@ globalStyle(`${description}::placeholder`, { color: '#bfbfbf' });
 globalStyle(`${description}:focus, ${description}:hover`, { borderColor: '#ff0087' });
 
 export const activitySection = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 10,
   padding: '20px 24px',
   borderTop: '1px solid #ffb4db',
 });
@@ -206,6 +209,17 @@ export const activityButton = style({
   color: '#ff0087 !important',
   fontSize: 14,
 });
+export const activitySelect = style({ width: '100%' });
+globalStyle(`${activitySelect}.ant-select .ant-select-selector`, { borderRadius: '18px !important' });
+export const linkedActivity = style({
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+  color: '#242328',
+});
+export const linkedActivityTitle = style({ marginLeft: 31, fontSize: 14, lineHeight: '20px', fontWeight: 700, overflowWrap: 'anywhere' });
+export const linkedActivityMeta = style({ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, lineHeight: '20px' });
+export const linkedActivityAvatar = style({ display: 'inline-grid', placeItems: 'center', flex: '0 0 23px', width: 23, height: 23, borderRadius: '50%', background: '#ea006b', color: '#fff', fontSize: 11, fontWeight: 700 });
 
 export const footer = style({
   padding: '12px 24px 20px',

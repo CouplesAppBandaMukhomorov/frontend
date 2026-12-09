@@ -64,8 +64,8 @@
         "daysTogether_many": "Вы вместе {{count}} дней",
         "daysTogether_other": "Вы вместе {{count}} дня",
         "calendarTitle": "Календарь",
-        "productsTitle": "Продукты",
-        "retry": "Повторить"
+        "retry": "Повторить",
+        "ideasTitle": "Копилка"
     },
     "notifications": {
         "title": "Уведомления",

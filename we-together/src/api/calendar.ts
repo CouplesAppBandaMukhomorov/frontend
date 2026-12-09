@@ -15,6 +15,7 @@ export interface CalendarApiEvent {
   created_by?: string | null;
   owner_id?: string | null;
   kind?: string | null;
+  card_id?: string | null;
   version?: number | null;
   agreement?: { status: 'pending' | 'proposed' | 'confirmed' | 'declined' | 'closed'; version: number; author_id: string; partner_id: string } | null;
   location?: string | null;
@@ -35,6 +36,7 @@ export interface CalendarEventInput {
   description?: string;
   event_type?: 'personal' | 'shared';
   kind?: 'event' | 'date';
+  card_id?: string;
   start: CalendarEventTime;
   end: CalendarEventTime;
   recurrence?: EventRecurrence | null;
@@ -56,7 +58,7 @@ export function createCalendarEvent(event: CalendarEventInput): Promise<Calendar
   return apiRequest<CalendarApiEvent>(eventsPath, { method: 'POST', body: JSON.stringify(event) });
 }
 
-export function updateCalendarEvent(eventId: string, event: Partial<CalendarEventInput> & { version?: number }, scope?: 'series' | 'occurrence'): Promise<CalendarApiEvent> {
+export function updateCalendarEvent(eventId: string, event: Omit<Partial<CalendarEventInput>, 'card_id'> & { card_id?: string | null; version?: number }, scope?: 'series' | 'occurrence'): Promise<CalendarApiEvent> {
   const query = scope ? `?${new URLSearchParams({ scope })}` : '';
   return apiRequest<CalendarApiEvent>(`${eventsPath}/${encodeURIComponent(eventId)}${query}`, { method: 'PATCH', body: JSON.stringify(event) });
 }

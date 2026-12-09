@@ -46,7 +46,7 @@ const Footer = ({ role, displayName, members, daysTogether, withNavigation = fal
     const location = useLocation();
     const isCalendarPage = location.pathname === '/calendar';
     const isHomePage = location.pathname === '/';
-    const isProductsPage = location.pathname === '/products';
+    const isIdeasPage = location.pathname === '/ideas';
     const [profileName, setProfileName] = useState<string>();
     const isInvitee = role === 'invitee' || (!role && location.pathname === '/cloud/join');
     const name = profileName?.trim() || displayName?.trim() || getRememberedDisplayName() || '';
@@ -104,8 +104,8 @@ const Footer = ({ role, displayName, members, daysTogether, withNavigation = fal
                     <Link to="/" state={navigationState} className={spaceFooterLink} aria-label="Главная" aria-current={isHomePage ? 'page' : undefined}>
                         {isHomePage ? <HomeFilled /> : <HomeOutlined />}
                     </Link>
-                    <Link to="/products" state={navigationState} className={spaceFooterLink} aria-label="Продукты" aria-current={isProductsPage ? 'page' : undefined}>
-                        {isProductsPage ? <ProductFilled /> : <ProductOutlined />}
+                    <Link to="/ideas" state={navigationState} className={spaceFooterLink} aria-label="Копилка" aria-current={isIdeasPage ? 'page' : undefined}>
+                        {isIdeasPage ? <ProductFilled /> : <ProductOutlined />}
                     </Link>
                     <div className={spaceFooterProfileSlot}>{profileLink}</div>
                 </nav>

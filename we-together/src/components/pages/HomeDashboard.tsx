@@ -169,7 +169,7 @@ export default function HomeDashboard({ couple }: { couple: Couple }) {
         <section className={styles.homeSection}>
           <h2 className={styles.homeSectionTitle}>{t('home.quickActions')}</h2>
           <div className={styles.homeQuickActions}>
-            <Button type="text" className={styles.homeQuickAction} onClick={() => navigate('/products')}>
+            <Button type="text" className={styles.homeQuickAction} onClick={() => navigate('/ideas')}>
               <span className={`${styles.homeQuickIcon} ${styles.homeQuickIconBulb}`}><BulbFilled /><PlusCircleOutlined className={styles.homeQuickPlus} /></span>
               <span>{t('home.addIdea')}</span>
             </Button>

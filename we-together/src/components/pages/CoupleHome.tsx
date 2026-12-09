@@ -15,6 +15,7 @@ import Background from "../Background";
 import Footer from "../Footer";
 import CalendarDay from "./CalendarDay";
 import HomeDashboard from "./HomeDashboard";
+import Ideas from "./Ideas";
 
 type HomeState =
   | { status: "loading"; couple: CouplePreview | undefined }
@@ -24,7 +25,7 @@ type HomeState =
   | { status: "error"; message: string; couple: CouplePreview | undefined };
 
 type CoupleHomeProps = {
-  section?: "home" | "calendar" | "products";
+  section?: "home" | "calendar" | "ideas";
 };
 
 const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
@@ -67,6 +68,7 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
   if (state.status === "noCouple") return <Navigate to="/cloud/actions" replace />;
   if (state.status === "unauthorized") return <Navigate to="/login" replace />;
   if (section === "home" && state.status === "ready") return <HomeDashboard couple={state.couple} />;
+  if (section === "ideas" && state.status === "ready") return <Ideas couple={state.couple} />;
 
   const { couple } = state;
   const [first, second] = couple?.members ?? [];
@@ -111,7 +113,7 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
           </>
         ) : (
           <Title level={1} style={{ margin: 0, fontSize: 28 }}>
-            {t("home.productsTitle")}
+            {t("home.ideasTitle")}
           </Title>
         )}
         {state.status === "error" && (

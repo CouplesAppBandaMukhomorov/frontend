@@ -8,6 +8,7 @@ import cloud from './locales/ru/cloud.json';
 import questionnaire from './locales/ru/questionnaire.json';
 import calendar from './locales/ru/calendar.json';
 import notifications from './locales/ru/notifications.json';
+import ideas from './locales/ru/ideas.json';
 
 i18n
   .use(initReactI18next)
@@ -21,6 +22,7 @@ i18n
         questionnaire,
         calendar,
         notifications,
+        ideas,
       },
     },
 

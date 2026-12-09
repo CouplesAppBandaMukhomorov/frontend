@@ -12,9 +12,9 @@ import { useLocation, useNavigate } from 'react-router';
 import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/theme.css';
 import '@fullcalendar/react/themes/classic/palette.css';
-import logo from '../../assets/logo.svg';
 import CalendarSidebar from '../CalendarSidebar';
 import CalendarEventModal from '../CalendarEventModal';
+import type { EventFormDraft } from '../CalendarEventModal';
 import CalendarEventDetailsModal from '../CalendarEventDetailsModal';
 import WarningModal from '../WarningModal';
 import type { CalendarEvent } from '../calendar-event-types';
@@ -24,7 +24,9 @@ import * as styles from '../../styles/components-styles/calendar-day.css';
 import { getMyCouple } from '../../api/createCloud';
 import type { Couple } from '../../api/createCloud';
 import { createCalendarEvent, deleteCalendarEvent, getCalendarEvent, listCalendarEvents, respondToCalendarEvent, updateCalendarEvent } from '../../api/calendar';
+import { getIdeasCard } from '../../api/ideas';
 import { fromCalendarApi, toCalendarApi } from '../calendar-event-adapter';
+import Header from '../Header';
 
 const calendarPlugins = [classicThemePlugin, timeGridPlugin, dayGridPlugin, interactionPlugin];
 const calendarViews: Record<CalendarView, string> = { day: 'timeGridDay', week: 'timeGridWeek', month: 'dayGridMonth' };
@@ -62,11 +64,19 @@ export default function CalendarDay() {
   const location = useLocation();
   const navigate = useNavigate();
   const quickCreateDate = new URLSearchParams(location.search).get('create') === 'date';
+  const linkedCardId = quickCreateDate ? new URLSearchParams(location.search).get('card') : null;
   const notificationEventId = new URLSearchParams(location.search).get('event');
+  const linkCardId = new URLSearchParams(location.search).get('linkCard');
+  const returnFolder = new URLSearchParams(location.search).get('folder') ?? 'all';
+  const editEventId = new URLSearchParams(location.search).get('editEvent');
+  const pickedCardId = editEventId || new URLSearchParams(location.search).has('pickActivity') ? new URLSearchParams(location.search).get('card') : null;
+  const draft = (location.state as { calendarDraft?: EventFormDraft } | null)?.calendarDraft;
   const [selectedDate, setSelectedDate] = useState(() => startOfDay(new Date()));
-  const [view, setView] = useState<CalendarView>('day');
+  const [view, setView] = useState<CalendarView>(linkCardId ? 'month' : 'day');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [eventModalOpen, setEventModalOpen] = useState(quickCreateDate);
+  const [eventModalOpen, setEventModalOpen] = useState(quickCreateDate && !linkedCardId);
+  const [linkedCardTitle, setLinkedCardTitle] = useState('');
+  const [pickedCardTitle, setPickedCardTitle] = useState('');
   const [detailOpen, setDetailOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -125,6 +135,50 @@ export default function CalendarDay() {
     getMyCouple().then(value => { if (active) setCouple(value); }).catch(() => { if (active) setEventsError(true); });
     return () => { active = false; };
   }, [identityRetry]);
+  useEffect(() => {
+    if (!linkedCardId) return;
+    let active = true;
+    getIdeasCard(linkedCardId).then(card => {
+      if (!active) return;
+      if (!card.is_activity || card.status !== 'active') throw new Error('card_not_schedulable');
+      setLinkedCardTitle(card.title);
+      setEventFormVersion(version => version + 1);
+      setEventModalOpen(true);
+    }).catch(() => {
+      if (!active) return;
+      message.error(t('errors.linkedCard'));
+      navigate('/calendar', { replace: true });
+    });
+    return () => { active = false; };
+  }, [linkedCardId, navigate, t]);
+  useEffect(() => {
+    if (!editEventId || !pickedCardId || !couple) return;
+    let active = true;
+    Promise.all([getCalendarEvent(editEventId), getIdeasCard(pickedCardId)]).then(([event, card]) => {
+      if (!active) return;
+      if ((event.kind !== 'date' && event.event_type !== 'shared') || !card.is_activity || card.status !== 'active') throw new Error('not_linkable');
+      const next = fromCalendarApi(event, couple);
+      setEditingEvent(next);
+      setPickedCardTitle(card.title);
+      setSelectedDate(startOfDay(next.start));
+      setEventFormVersion(version => version + 1);
+      setEventModalOpen(true);
+    }).catch(() => { if (active) message.error(t('errors.linkedCard')); });
+    return () => { active = false; };
+  }, [editEventId, pickedCardId, couple, t]);
+  useEffect(() => {
+    if (editEventId || !pickedCardId) return;
+    let active = true;
+    getIdeasCard(pickedCardId).then(card => {
+      if (!active) return;
+      if (!card.is_activity || card.status !== 'active') throw new Error('not_linkable');
+      setPickedCardTitle(card.title);
+      setEditingEvent(null);
+      setEventFormVersion(version => version + 1);
+      setEventModalOpen(true);
+    }).catch(() => { if (active) message.error(t('errors.linkedCard')); });
+    return () => { active = false; };
+  }, [editEventId, pickedCardId, t]);
   useEffect(() => {
     if (!notificationEventId) return;
     let active = true;
@@ -299,8 +353,8 @@ export default function CalendarDay() {
 
   return (
     <main className={styles.calendarDay}>
+      <Header type={linkCardId ? 'backLogo' : 'logo'} title={linkCardId ? t('event.linkCalendarEvent') : undefined} />
       <header className={styles.header}>
-        <img className={styles.logo} src={logo} alt={t('logoAlt')} />
         <div className={styles.toolbar}>
           <div className={styles.heading}>
             <Button className={styles.menu} type="default" icon={<MenuOutlined />} aria-label={t('sidebar.open')} onClick={() => setSidebarOpen(true)} />
@@ -330,7 +384,7 @@ export default function CalendarDay() {
             >
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 10h16" /></svg>
             </button>
-            <Button className={styles.add} aria-label={t('event.open')} title={t('event.open')} onClick={() => { setEditingEvent(null); setEventFormVersion(version => version + 1); setEventModalOpen(true); }}>+</Button>
+            {!linkCardId && <Button className={styles.add} aria-label={t('event.open')} title={t('event.open')} onClick={() => { setEditingEvent(null); setEventFormVersion(version => version + 1); setEventModalOpen(true); }}>+</Button>}
           </div>
         </div>
         {view === 'month' && monthsOpen && <nav
@@ -424,6 +478,14 @@ export default function CalendarDay() {
           dateClick={view === 'month' ? info => openDay(info.date) : undefined}
           eventClick={info => {
             const eventId = info.event.id;
+            if (linkCardId) {
+              void getCalendarEvent(eventId).then(async item => {
+                if (item.kind !== 'date' && item.event_type !== 'shared') { message.error(t('errors.onlySharedLinkable')); return; }
+                await updateCalendarEvent(eventId, { card_id: linkCardId, ...(item.agreement ? { version: item.agreement.version } : {}) }, item.recurring_event_id ? 'series' : undefined);
+                navigate(`/ideas/${encodeURIComponent(returnFolder)}?edit=${encodeURIComponent(linkCardId)}`);
+              }).catch(() => message.error(t('errors.linkEvent')));
+              return;
+            }
             setSelectedEventId(eventId);
             setDetailOpen(true);
             const currentMutationVersion = mutationVersion.current;
@@ -494,19 +556,19 @@ export default function CalendarDay() {
       />
       <CalendarEventDetailsModal
         event={selectedEvent}
-        role={couple?.my_role}
+        currentUserId={couple?.members.find(member => member.role === couple.my_role)?.id}
         responding={responding}
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
         onEdit={() => {
-          if (!selectedEvent || selectedEvent.readOnly) return;
+          if (!selectedEvent || selectedEvent.readOnly || selectedEvent.creatorId !== couple?.members.find(member => member.role === couple.my_role)?.id) return;
           setEditingEvent(selectedEvent);
           setEventFormVersion(version => version + 1);
           setDetailOpen(false);
           setEventModalOpen(true);
         }}
         onDelete={() => {
-          if (!selectedEvent || selectedEvent.readOnly) return;
+          if (!selectedEvent || selectedEvent.readOnly || selectedEvent.creatorId !== couple?.members.find(member => member.role === couple.my_role)?.id) return;
           setDetailOpen(false);
           setDeleteOpen(true);
         }}
@@ -533,24 +595,33 @@ export default function CalendarDay() {
         role={couple?.my_role}
         event={editingEvent}
         initialCalendar={quickCreateDate ? 'shared' : 'mine'}
-        onClose={() => { setEventModalOpen(false); if (quickCreateDate) navigate('/calendar', { replace: true }); }}
-        onSave={async event => {
+        initialTitle={linkedCardId ? linkedCardTitle : undefined}
+        initialCardId={linkedCardId ?? undefined}
+        pickedCardId={pickedCardId ?? undefined}
+        pickedCardTitle={pickedCardTitle}
+        draft={draft}
+        sharedOnly={Boolean(linkedCardId)}
+        onPickActivity={formDraft => navigate(editingEvent ? `/ideas?pickEvent=${encodeURIComponent(editingEvent.id)}` : '/ideas?pickActivity=1', { state: { calendarDraft: formDraft } })}
+        onClose={() => { setEventModalOpen(false); if (quickCreateDate || editEventId || pickedCardId) navigate('/calendar', { replace: true, state: null }); }}
+        onSave={async (event, cardId) => {
+          if (editingEvent && editingEvent.creatorId !== couple?.members.find(member => member.role === couple.my_role)?.id) return;
           try {
-            const payload: ReturnType<typeof toCalendarApi> & { version?: number } = toCalendarApi(event);
+            const payload: Omit<ReturnType<typeof toCalendarApi>, 'card_id'> & { version?: number; card_id?: string | null } = toCalendarApi(event);
+            if (editingEvent && (editingEvent.cardId ?? null) !== (cardId ?? null)) payload.card_id = cardId ?? null;
             const repeatChanged = Boolean(editingEvent && event.repeat !== editingEvent.repeat);
             if (editingEvent && !repeatChanged) delete payload.recurrence;
             if (editingEvent && (event.notification === editingEvent.notification || (!editingEvent.notification && event.notification === 'default'))) delete payload.reminders;
             if (repeatChanged && event.repeat === 'none') payload.recurrence = null;
             if (editingEvent?.agreementVersion !== undefined) payload.version = editingEvent.agreementVersion;
             const saved = editingEvent
-              ? await updateCalendarEvent(editingEvent.id, payload, editingEvent.recurringEventId ? repeatChanged ? 'series' : 'occurrence' : undefined)
-              : await createCalendarEvent({ ...payload, kind: event.tone === 'blue' ? 'date' : 'event' });
+              ? await updateCalendarEvent(editingEvent.id, payload, editingEvent.recurringEventId ? repeatChanged || 'card_id' in payload ? 'series' : 'occurrence' : undefined)
+              : await createCalendarEvent({ ...toCalendarApi(event), kind: event.tone === 'blue' ? 'date' : 'event', ...(cardId ? { card_id: cardId } : {}) });
             mutationVersion.current += 1;
             const next = fromCalendarApi(saved, couple);
             setServerEvents(previous => [...previous.filter(item => item.id !== (editingEvent?.id ?? next.id)), next]);
             setSelectedEventId(next.id);
             setEventModalOpen(false);
-            if (quickCreateDate) navigate('/calendar', { replace: true });
+            if (quickCreateDate || editEventId || pickedCardId) navigate('/calendar', { replace: true, state: null });
             setDetailOpen(true);
             setRefreshVersion(version => version + 1);
           } catch {
@@ -567,7 +638,7 @@ export default function CalendarDay() {
         actions={[
           { label: t('details.cancel'), variant: 'secondary', onClick: () => { setDeleteOpen(false); setDetailOpen(true); } },
           { label: t('details.deleteConfirm'), onClick: async () => {
-            if (!selectedEvent || selectedEvent.readOnly || deleting) return;
+            if (!selectedEvent || selectedEvent.readOnly || deleting || selectedEvent.creatorId !== couple?.members.find(member => member.role === couple.my_role)?.id) return;
             setDeleting(true);
             try {
               await deleteCalendarEvent(selectedEvent.id);

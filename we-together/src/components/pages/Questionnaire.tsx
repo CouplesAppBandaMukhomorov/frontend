@@ -13,6 +13,7 @@ import { page } from "../../styles/components-styles/background.css";
 import { questionnaireContent, questionnaireSection, questionnaireField, questionnaireTitleRow, questionnaireEditButton, questionnaireSectionHeader, questionnaireSectionTitle, questionnaireCount, questionnaireQuestion, questionnaireAnswer, questionnaireEmpty, questionnaireCompact, questionnaireCustomItem, questionnaireTabs, questionnaireTab, questionnaireTabActive, questionnaireTabCount, questionnaireEditField, questionnaireSaveBar, questionnaireSaveBarInvitee, questionnaireSaveButton, questionnaireAddButton, questionnaireEmptyState, questionnaireRemoveButton, coupleDates, coupleDateRow, coupleDateIcon, coupleDateText, coupleDateLabel, coupleReadSections, coupleReadSection, coupleReadFields, coupleReadField, couplePersonAnswer, couplePersonName, coupleEditorFields, coupleEditorField, coupleEditorLabel, coupleEditorPerson, coupleEditorPersonLabel, coupleDateInput } from "../../styles/components-styles/questionnaire.css";
 import Background from "../Background";
 import Header from "../Header";
+import { navigateBack } from "../../state/navigateBack";
 import Footer from "../Footer";
 import WarningModal from "../WarningModal";
 import unsavedQuestionnaireImage from "../../assets/unsaved-questionnaire.svg";
@@ -335,16 +336,9 @@ const Questionnaire = () => {
     window.scrollTo(0, 0);
   };
 
-  const cancelEditing = () => {
+  const leaveQuestionnaire = () => {
     setExitWarningOpen(false);
-    if (backup) {
-      setSelf(backup.self);
-      setPersonalCouple(backup.personalCouple);
-      setShared(backup.shared);
-      if (couple) { setSpaceName(couple.title); setTogetherSince(couple.together_since); setWeddingDate(couple.wedding_date); }
-    }
-    setError("");
-    setEditing(false);
+    navigateBack(navigate);
   };
 
   const handleBackFromEditing = () => {
@@ -352,7 +346,7 @@ const Questionnaire = () => {
       spaceName !== couple.title || togetherSince !== couple.together_since || weddingDate !== couple.wedding_date
     );
     if (changedSections().length > 0 || importantChanged) setExitWarningOpen(true);
-    else cancelEditing();
+    else leaveQuestionnaire();
   };
 
   return <div className={page}>
@@ -425,7 +419,7 @@ const Questionnaire = () => {
       image={{ src: unsavedQuestionnaireImage }}
       actions={[
         { label: t("exitWarning.stay"), variant: "secondary", onClick: () => setExitWarningOpen(false) },
-        { label: t("exitWarning.leave"), onClick: cancelEditing },
+        { label: t("exitWarning.leave"), onClick: leaveQuestionnaire },
       ]}
     >
       {t("exitWarning.description")}

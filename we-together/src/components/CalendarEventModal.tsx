@@ -1,13 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BellOutlined, ReloadOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { Alert, Button, DatePicker, Input, Modal, Radio, Select, Switch, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import 'dayjs/locale/ru';
 import { useTranslation } from 'react-i18next';
 import type { CoupleRole } from '../api/createCloud';
+import { getIdeasCard, getIdeasFolder } from '../api/ideas';
 import type { CalendarEvent } from './calendar-event-types';
 import { warningModal, warningModalHandle } from '../styles/components-styles/warning-modal.css';
 import * as styles from '../styles/components-styles/calendar-event-modal.css';
+
+export type EventFormDraft = {
+  name: string;
+  calendar: 'mine' | 'shared';
+  allDay: boolean;
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  repeat: string;
+  notification: string;
+  description: string;
+};
 
 type CalendarEventModalProps = {
   open: boolean;
@@ -16,11 +30,18 @@ type CalendarEventModalProps = {
   role?: CoupleRole;
   event?: CalendarEvent | null;
   initialCalendar?: 'mine' | 'shared';
-  onSave: (event: CalendarEvent) => Promise<void>;
+  initialTitle?: string;
+  initialCardId?: string;
+  pickedCardId?: string;
+  pickedCardTitle?: string;
+  draft?: EventFormDraft;
+  onPickActivity?: (draft: EventFormDraft) => void;
+  sharedOnly?: boolean;
+  onSave: (event: CalendarEvent, cardId?: string) => Promise<void>;
   onClose: () => void;
 };
 
-export default function CalendarEventModal({ open, selectedDate, formVersion, role, event, initialCalendar, onSave, onClose }: CalendarEventModalProps) {
+export default function CalendarEventModal({ open, selectedDate, formVersion, role, event, initialCalendar, initialTitle, initialCardId, pickedCardId, pickedCardTitle, draft, onPickActivity, sharedOnly, onSave, onClose }: CalendarEventModalProps) {
   const { t } = useTranslation('calendar');
 
   return (
@@ -36,29 +57,51 @@ export default function CalendarEventModal({ open, selectedDate, formVersion, ro
       aria-label={t(event ? 'event.editTitle' : 'event.title')}
       styles={{ mask: { backgroundColor: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(2px)', WebkitBackdropFilter: 'blur(2px)' } }}
     >
-      <EventForm key={formVersion} selectedDate={selectedDate} role={role} event={event} initialCalendar={initialCalendar} onSave={onSave} />
+      <EventForm key={formVersion} selectedDate={selectedDate} role={role} event={event} initialCalendar={initialCalendar} initialTitle={initialTitle} initialCardId={initialCardId} pickedCardId={pickedCardId} pickedCardTitle={pickedCardTitle} draft={draft} onPickActivity={onPickActivity} sharedOnly={sharedOnly} onSave={onSave} />
     </Modal>
   );
 }
 
-function EventForm({ selectedDate, role, event, initialCalendar, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; initialCalendar?: 'mine' | 'shared'; onSave: (event: CalendarEvent) => Promise<void> }) {
+function EventForm({ selectedDate, role, event, initialCalendar, initialTitle, initialCardId, pickedCardId, pickedCardTitle, draft, onPickActivity, sharedOnly, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; initialCalendar?: 'mine' | 'shared'; initialTitle?: string; initialCardId?: string; pickedCardId?: string; pickedCardTitle?: string; draft?: EventFormDraft; onPickActivity?: (draft: EventFormDraft) => void; sharedOnly?: boolean; onSave: (event: CalendarEvent, cardId?: string) => Promise<void> }) {
   const { t } = useTranslation('calendar');
-  const [name, setName] = useState(event?.title ?? '');
+  const [name, setName] = useState(draft?.name ?? event?.title ?? initialTitle ?? '');
   const [saving, setSaving] = useState(false);
-  const [calendar, setCalendar] = useState<'mine' | 'shared'>(event?.tone === 'blue' ? 'shared' : initialCalendar ?? 'mine');
-  const [allDay, setAllDay] = useState(event?.allDay ?? false);
-  const [startDate, setStartDate] = useState<Dayjs>(() => dayjs(event?.start ?? selectedDate));
-  const [endDate, setEndDate] = useState<Dayjs>(() => dayjs(event?.end ?? selectedDate));
-  const [startTime, setStartTime] = useState<Dayjs>(() => dayjs(event?.start ?? selectedDate).hour(event ? event.start.getHours() : 16).minute(event ? event.start.getMinutes() : 0));
-  const [endTime, setEndTime] = useState<Dayjs>(() => dayjs(event?.end ?? selectedDate).hour(event ? event.end.getHours() : 18).minute(event ? event.end.getMinutes() : 0));
-  const [repeat, setRepeat] = useState(event?.repeat ?? 'none');
-  const [notification, setNotification] = useState(event?.notification ?? 'default');
-  const [description, setDescription] = useState(event?.description ?? '');
+  const [calendar, setCalendar] = useState<'mine' | 'shared'>(pickedCardId ? 'shared' : draft?.calendar ?? (event?.tone === 'blue' ? 'shared' : initialCalendar ?? 'mine'));
+  const [allDay, setAllDay] = useState(draft?.allDay ?? event?.allDay ?? false);
+  const [startDate, setStartDate] = useState<Dayjs>(() => dayjs(draft?.startDate ?? event?.start ?? selectedDate));
+  const [endDate, setEndDate] = useState<Dayjs>(() => dayjs(draft?.endDate ?? event?.end ?? selectedDate));
+  const [startTime, setStartTime] = useState<Dayjs>(() => draft?.startTime ? dayjs(draft.startTime) : dayjs(event?.start ?? selectedDate).hour(event ? event.start.getHours() : 16).minute(event ? event.start.getMinutes() : 0));
+  const [endTime, setEndTime] = useState<Dayjs>(() => draft?.endTime ? dayjs(draft.endTime) : dayjs(event?.end ?? selectedDate).hour(event ? event.end.getHours() : 18).minute(event ? event.end.getMinutes() : 0));
+  const [repeat, setRepeat] = useState(pickedCardId ? 'none' : draft?.repeat ?? event?.repeat ?? 'none');
+  const [notification, setNotification] = useState(draft?.notification ?? event?.notification ?? 'default');
+  const [description, setDescription] = useState(draft?.description ?? event?.description ?? '');
+  const [linkedCardId, setLinkedCardId] = useState<string | null>(pickedCardId ?? event?.cardId ?? initialCardId ?? null);
+  const [linkedCardTitle, setLinkedCardTitle] = useState(pickedCardTitle ?? (initialCardId ? initialTitle ?? '' : ''));
+  const [linkedCardMeta, setLinkedCardMeta] = useState<{ author: string; folder: string } | null>(null);
+  useEffect(() => {
+    if (!linkedCardId) return;
+    let active = true;
+    getIdeasCard(linkedCardId).then(async card => {
+      const folder = await getIdeasFolder(card.folder_id);
+      if (active) {
+        setLinkedCardTitle(card.title);
+        setLinkedCardMeta({ author: card.author.display_name, folder: folder.title });
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [linkedCardId]);
   const start = startDate.hour(allDay ? 0 : startTime.hour()).minute(allDay ? 0 : startTime.minute()).toDate();
   const end = endDate.hour(allDay ? 23 : endTime.hour()).minute(allDay ? 59 : endTime.minute()).toDate();
   const cannotClearDescription = Boolean(event?.description && !description.trim());
   const sharedRepeatUnsupported = calendar === 'shared' && repeat !== 'none';
   const canSave = name.trim().length > 0 && end.getTime() > start.getTime() && !cannotClearDescription && !sharedRepeatUnsupported && !saving;
+
+  const pickActivity = () => onPickActivity?.({
+    name, calendar, allDay,
+    startDate: startDate.toISOString(), endDate: endDate.toISOString(),
+    startTime: startTime.toISOString(), endTime: endTime.toISOString(),
+    repeat, notification, description,
+  });
 
   const save = async () => {
     if (!canSave) return;
@@ -70,7 +113,7 @@ function EventForm({ selectedDate, role, event, initialCalendar, onSave }: { sel
       tone: calendar === 'shared' ? 'blue' : creatorRole === 'creator' ? 'pink' : 'yellow',
       description: description.trim(), google: event?.google, repeat, notification,
       creatorRole,
-    }); } finally { setSaving(false); }
+    }, linkedCardId ?? undefined); } finally { setSaving(false); }
   };
 
   return (
@@ -95,7 +138,7 @@ function EventForm({ selectedDate, role, event, initialCalendar, onSave }: { sel
             onChange={event => setCalendar(event.target.value)}
             optionType="button"
             buttonStyle="solid"
-            options={[{ label: t('event.myCalendar'), value: 'mine' }, { label: t('event.sharedCalendar'), value: 'shared' }]}
+            options={[{ label: t('event.myCalendar'), value: 'mine', disabled: sharedOnly || Boolean(linkedCardId) }, { label: t('event.sharedCalendar'), value: 'shared' }]}
           />
         </div>
 
@@ -152,7 +195,14 @@ function EventForm({ selectedDate, role, event, initialCalendar, onSave }: { sel
         </div>
 
         <div className={styles.activitySection}>
-          <Button className={styles.activityButton} disabled block>{t('event.linkActivity')}</Button>
+          {linkedCardId ? <div className={styles.linkedActivity}>
+            <strong className={styles.linkedActivityTitle}>{linkedCardTitle}</strong>
+            {linkedCardMeta && <div className={styles.linkedActivityMeta}>
+              <span className={styles.linkedActivityAvatar} aria-hidden="true">{linkedCardMeta.author.charAt(0).toLocaleUpperCase('ru')}</span>
+              <span>{t('event.linkedActivityMeta', linkedCardMeta)}</span>
+            </div>}
+            <Button className={styles.activityButton} onClick={() => { setLinkedCardId(null); setLinkedCardTitle(''); setLinkedCardMeta(null); }} block>{t('event.unlinkActivity')}</Button>
+          </div> : <Button className={styles.activityButton} disabled={Boolean(event && (event.readOnly || event.tone !== 'blue'))} onClick={pickActivity} block>{t('event.linkActivity')}</Button>}
         </div>
         {cannotClearDescription && <Alert type="warning" showIcon message={t('errors.descriptionRequired')} />}
         {sharedRepeatUnsupported && <Alert type="warning" showIcon message={t('errors.sharedRepeatUnsupported')} />}

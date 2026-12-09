@@ -15,6 +15,9 @@ import Profile from './components/pages/Profile';
 import ProfileSettings from './components/pages/ProfileSettings';
 import Questionnaire from './components/pages/Questionnaire';
 import Notifications from './components/pages/Notifications';
+import IdeasCards from './components/pages/IdeasCards';
+import IdeaDetail from './components/pages/IdeaDetail';
+import ModalSwipeDismiss from './components/ModalSwipeDismiss';
 
 function AppRoutes() {
   const location = useLocation();
@@ -25,7 +28,11 @@ function AppRoutes() {
   return <Routes>
             <Route path='/' element={<CoupleHome />}/>
             <Route path='/calendar' element={<CoupleHome section='calendar' />}/>
-            <Route path='/products' element={<CoupleHome section='products' />}/>
+            <Route path='/ideas' element={<CoupleHome section='ideas' />}/>
+            <Route path='/ideas/:folderId' element={<IdeasCards />}/>
+            <Route path='/ideas/:folderId/:cardId' element={<IdeaDetail />}/>
+            <Route path='/piggy-bank' element={<Navigate to='/ideas' replace />}/>
+            <Route path='/products' element={<Navigate to='/ideas' replace />}/>
             <Route path='/profile' element={<Profile />}/>
             <Route path='/profile/settings' element={<ProfileSettings />}/>
             <Route path='/questions/:kind' element={<Questionnaire />}/>
@@ -45,6 +52,7 @@ function App() {
   return (
     <BrowserRouter>
       <ConfigProvider theme={antdTheme}>
+        <ModalSwipeDismiss />
         <div className={themeClass}>
           <AppRoutes />
         </div>

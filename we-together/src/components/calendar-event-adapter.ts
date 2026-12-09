@@ -59,12 +59,14 @@ export function fromCalendarApi(event: CalendarApiEvent, couple: Couple | null):
     allDay,
     tone,
     creatorRole,
+    creatorId: event.created_by ?? event.owner_id ?? undefined,
     readOnly: importantDate,
     repeat: recurrenceFrequency(event.recurrence),
     recurrenceRule: event.recurrence?.[0],
     notification,
     status: agreement?.status === 'pending' ? 'pending' : agreement?.status === 'confirmed' ? 'accepted' : agreement?.status === 'declined' ? 'rejected' : undefined,
     agreementVersion: agreement?.version,
+    cardId: event.card_id,
     recurringEventId: event.recurring_event_id ?? undefined,
   };
 }

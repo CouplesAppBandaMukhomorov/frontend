@@ -14,6 +14,7 @@ import { changeMyPassword, getMyProfile, updateMyProfile } from "../../api/users
 import type { UserProfile, ProfileChanges } from "../../api/users";
 import { getCouplePreview } from "../../state/coupleNavigation";
 import type { CoupleNavigationState, CouplePreview } from "../../state/coupleNavigation";
+import { navigateBack } from "../../state/navigateBack";
 import { getRememberedDisplayName, rememberRegisteredUser } from "../../state/currentUser";
 import { page } from "../../styles/components-styles/background.css";
 import { questionnaireSaveBar, questionnaireSaveBarInvitee, questionnaireSaveButton } from "../../styles/components-styles/questionnaire.css";
@@ -140,7 +141,7 @@ const ProfileSettings = () => {
   const profileDirty = !!profile && (normalizedName !== profile.display_name || emailDirty || birthday !== (profile.birthday ?? null) || avatarUrl !== profile.avatar_url);
   const passwordDirty = Boolean(currentPassword || newPassword);
 
-  const leaveSettings = () => navigate("/profile", { state: navigationState });
+  const leaveSettings = () => navigateBack(navigate, "/profile", navigationState);
   const handleBack = () => {
     if (saving) return;
     if (profileDirty || passwordDirty || avatarFile) setExitWarningOpen(true);
@@ -284,7 +285,7 @@ const ProfileSettings = () => {
   return <div className={page}>
     {messageContext}
     {couple !== undefined && <Background page={couple?.my_role ?? "creator"} />}
-    <Header type="backLogo" backState={navigationState} onBack={handleBack} />
+    <Header type="backLogo" onBack={handleBack} />
     <main className={settingsContent}>
       <h1 className={settingsTitle}>{t("settings")}</h1>
       {profileLoading && <Spin aria-label={t("settingsPage.loading")} />}

@@ -1,46 +1,41 @@
 import { ArrowLeftOutlined } from '@ant-design/icons';
+import { Button } from 'antd';
 import { header } from '../styles/components-styles/common.css';
 import { useNavigate } from 'react-router';
 import logo from '../assets/logo.svg';
 import { useTranslation } from 'react-i18next';
 import { iconButton } from '../styles/components-styles/button.css';
-import type { CoupleNavigationState } from '../state/coupleNavigation';
+import { navigateBack } from '../state/navigateBack';
 import type { ReactNode } from 'react';
 
 type HeaderProps = {
     type: 'back' | 'backLogo' | 'logo',
-    backState?: CoupleNavigationState,
     onBack?: () => void,
     rightAction?: ReactNode,
+    title?: string,
 };
 
-const Header = ({ type, backState, onBack, rightAction }: HeaderProps) => {
+const Header = ({ type, onBack, rightAction, title }: HeaderProps) => {
     const navigate = useNavigate();
 
     const { t } = useTranslation('common');
 
-    const handleClickProfile = () => {
-        navigate('/profile', { state: backState });
-    }
+    const handleBack = onBack ?? (() => navigateBack(navigate));
 
     return (
         <>
             {type === 'backLogo' && (
                 <header className={header}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <button onClick={onBack ?? handleClickProfile} className={iconButton} aria-label="Назад">
-                            <ArrowLeftOutlined />
-                        </button>
-                        <img height={40} width={120} src={logo} alt={t('together')}></img>
+                        <Button type="text" icon={<ArrowLeftOutlined />} onClick={handleBack} className={iconButton} aria-label={t('back')} />
+                        {title ? <strong>{title}</strong> : <img height={40} width={120} src={logo} alt={t('together')}></img>}
                     </div>
                     {rightAction && <span>{rightAction}</span>}
                 </header>
             )}
             {type === 'back' && (
                 <header className={header}>
-                    <button onClick={handleClickProfile} className={iconButton}>
-                        <ArrowLeftOutlined />
-                    </button>
+                    <Button type="text" icon={<ArrowLeftOutlined />} onClick={handleBack} className={iconButton} aria-label={t('back')} />
                 </header>
             )}
             {type === 'logo' && (

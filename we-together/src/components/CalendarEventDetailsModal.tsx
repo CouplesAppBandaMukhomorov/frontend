@@ -1,14 +1,16 @@
-import { ArrowLeftOutlined, BellOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, MoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, ArrowRightOutlined, BellOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined, MoreOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { getIdeasCard, getIdeasFolder } from '../api/ideas';
 import { Button, Dropdown, Modal } from 'antd';
 import { useTranslation } from 'react-i18next';
-import type { CoupleRole } from '../api/createCloud';
 import { warningModal } from '../styles/components-styles/warning-modal.css';
 import * as styles from '../styles/components-styles/calendar-event-details-modal.css';
 import type { CalendarEvent } from './calendar-event-types';
 
 type Props = {
   event: CalendarEvent | null;
-  role?: CoupleRole;
+  currentUserId?: string;
   open: boolean;
   onClose: () => void;
   onEdit: () => void;
@@ -21,12 +23,22 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 
 const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' });
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-export default function CalendarEventDetailsModal({ event, role, open, onClose, onEdit, onDelete, onRespond, responding = false }: Props) {
+export default function CalendarEventDetailsModal({ event, currentUserId, open, onClose, onEdit, onDelete, onRespond, responding = false }: Props) {
   const { t } = useTranslation('calendar');
+  const [linkedCard, setLinkedCard] = useState<{ title: string; folder: string; folderId: string; author: string } | null>(null);
+  useEffect(() => {
+    if (!event?.cardId) { queueMicrotask(() => setLinkedCard(null)); return; }
+    let active = true;
+    getIdeasCard(event.cardId).then(async card => {
+      const folder = await getIdeasFolder(card.folder_id);
+      if (active) setLinkedCard({ title: card.title, folder: folder.title, folderId: folder.id, author: card.author.display_name });
+    }).catch(() => { if (active) setLinkedCard(null); });
+    return () => { active = false; };
+  }, [event?.cardId]);
   if (!event) return null;
   const isShared = event.tone === 'blue';
-  const isOwner = !event.readOnly && (event.creatorRole ? role === event.creatorRole : !isShared);
-  const canEdit = !event.readOnly && (isOwner || (isShared && event.agreementVersion === undefined));
+  const isOwner = !event.readOnly && Boolean(currentUserId && event.creatorId === currentUserId);
+  const canEdit = isOwner;
   const canRespond = isShared && Boolean(event.creatorRole) && !isOwner && event.status === 'pending' && event.agreementVersion !== undefined;
   const startDate = dateFormatter.format(event.start);
   const endDate = dateFormatter.format(event.end);
@@ -78,6 +90,12 @@ export default function CalendarEventDetailsModal({ event, role, open, onClose, 
           {event.notification && event.notification !== 'none' && <div className={styles.row}><BellOutlined aria-hidden="true" /><span>{t(`event.notification.${event.notification}`)}</span></div>}
           {event.google && <div className={styles.row}><span className={styles.google} aria-hidden="true">G</span><span>{t('googleImported')}</span></div>}
         </>}
+        {linkedCard && <div className={styles.linkedCard}>
+          <strong className={styles.linkedCardTitle}>{linkedCard.title}</strong>
+          <span className={styles.linkedCardAvatar} aria-hidden="true">{linkedCard.author.charAt(0).toLocaleUpperCase('ru') || '?'}</span>
+          <span className={styles.linkedCardMeta}>{linkedCard.author}, {t('details.folder')} «{linkedCard.folder}»</span>
+          <Link className={styles.linkedCardLink} to={`/ideas/${linkedCard.folderId}/${event.cardId}`} onClick={onClose}><ArrowRightOutlined aria-hidden="true" /><span>{t('details.viewActivity')}</span></Link>
+        </div>}
       </div>
     </div>
   </Modal>;

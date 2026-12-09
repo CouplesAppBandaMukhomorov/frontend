@@ -123,7 +123,7 @@ export default function Notifications() {
     if (!item.read_at) await markRead(item);
     const category = categoryOf(item);
     if (category === 'welcome') navigate('/profile');
-    else if (category === 'card') navigate('/products');
+    else if (category === 'card') navigate('/ideas');
     else if (category === 'calendar') navigate(item.object_id ? `/calendar?event=${encodeURIComponent(item.object_id)}` : '/calendar');
   };
 
@@ -152,7 +152,7 @@ export default function Notifications() {
 
   return <div className={`${page} ${styles.notificationsPage}`}>
     <Background page="creator" />
-    <Header type="backLogo" onBack={() => navigate('/')} />
+    <Header type="backLogo" />
     <main className={styles.notificationsContent}>
       <div className={styles.heading}>
         <Typography.Title level={1} className={styles.title}>{t('title')}</Typography.Title>
