@@ -11,6 +11,8 @@ import {
     pinkFooter,
     yellowFooter,
     spaceFooterNavigation,
+    desktopNavigation,
+    desktopNavigationLink,
     spaceFooterLink,
     spaceFooterProfileSlot,
 } from '../styles/components-styles/common.css';
@@ -28,6 +30,7 @@ import type { Couple, CoupleRole } from '../api/createCloud';
 import type { CoupleNavigationState } from '../state/coupleNavigation';
 import { getMyProfile } from '../api/users';
 import { getRememberedDisplayName, rememberRegisteredUser } from '../state/currentUser';
+import { useTranslation } from 'react-i18next';
 
 type FooterProps = {
     role?: CoupleRole;
@@ -42,6 +45,7 @@ function firstLetter(name: string): string {
 }
 
 const Footer = ({ role, displayName, members, daysTogether, withNavigation = false }: FooterProps) => {
+    const { t } = useTranslation('common');
     const navigate = useNavigate();
     const location = useLocation();
     const isCalendarPage = location.pathname === '/calendar';
@@ -94,10 +98,8 @@ const Footer = ({ role, displayName, members, daysTogether, withNavigation = fal
                 </button>
             );
 
-    return (
-        <footer className={isInvitee ? yellowFooter : pinkFooter}>
-            {withNavigation ? (
-                <nav className={spaceFooterNavigation} aria-label="Навигация по пространству">
+    const renderNavigation = (className: string) => (
+                <nav className={className} aria-label="Навигация по пространству">
                     <Link to="/calendar" state={navigationState} className={spaceFooterLink} aria-label="Календарь" aria-current={isCalendarPage ? 'page' : undefined}>
                         {isCalendarPage ? <CalendarFilled /> : <CalendarOutlined />}
                     </Link>
@@ -109,8 +111,21 @@ const Footer = ({ role, displayName, members, daysTogether, withNavigation = fal
                     </Link>
                     <div className={spaceFooterProfileSlot}>{profileLink}</div>
                 </nav>
-            ) : profileLink}
-        </footer>
+    );
+
+    return (
+        <>
+            <nav className={desktopNavigation} aria-label={t('navigation')}>
+                {withNavigation && <>
+                    <Link to="/calendar" state={navigationState} className={desktopNavigationLink} aria-current={isCalendarPage ? 'page' : undefined}>{t('calendar')}</Link>
+                    <Link to="/ideas" state={navigationState} className={desktopNavigationLink} aria-current={isIdeasPage ? 'page' : undefined}>{t('ideas')}</Link>
+                </>}
+                <div className={spaceFooterProfileSlot}>{profileLink}</div>
+            </nav>
+            <footer className={isInvitee ? yellowFooter : pinkFooter}>
+                {withNavigation ? renderNavigation(spaceFooterNavigation) : profileLink}
+            </footer>
+        </>
     );
 };
 

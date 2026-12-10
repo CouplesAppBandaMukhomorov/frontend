@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import Title from "antd/es/typography/Title";
 import Text from "antd/es/typography/Text";
 import Link from "antd/es/typography/Link";
-import { authPageMargin } from "../../styles/components-styles/auth.css";
+import { authPage, authPageMargin } from "../../styles/components-styles/auth.css";
 import { input, link } from "../../styles/components-styles/common.css";
 import { useNavigate, useSearchParams } from "react-router";
 import { useState } from "react";
@@ -76,7 +76,7 @@ const Login = () => {
     };
     
     return (
-        <div className={page}>
+        <div className={`${page} ${authPage}`}>
             <Background page="auth" />
             <Flex className={authPageMargin} vertical>
                 <Button className={outlinedButton} onClick={handleBackClick} color="primary" variant="outlined" size="large" shape="round" icon={<ArrowLeftOutlined />} />

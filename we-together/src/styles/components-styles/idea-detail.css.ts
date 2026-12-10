@@ -1,6 +1,7 @@
 ﻿import { style, globalStyle } from '@vanilla-extract/css';
 
 export const page = style({ minHeight: '100vh', background: '#FCFBFA', fontFamily: '"SF Pro Display", sans-serif' });
+export const backgroundPage = style({ display: 'none' });
 export const shell = style({ width: '100%', maxWidth: 375, minHeight: '100vh', margin: '0 auto', background: '#fff', boxShadow: '0 12px 25px #0000001A' });
 export const top = style({ height: 96, background: '#FBC4E6', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '22px 18px 0', boxSizing: 'border-box' });
 export const topButton = style({ padding: 0, width: 32, height: 32, fontSize: 20, color: '#222' });

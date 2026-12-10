@@ -103,6 +103,27 @@ export const spaceFooterNavigation = style({
     paddingRight: '14px',
 });
 
+export const desktopNavigation = style({ display: 'none' });
+
+export const desktopNavigationLink = style({
+    color: '#292935',
+    textDecoration: 'none',
+    fontSize: 16,
+    fontWeight: 600,
+    selectors: {
+        '&:hover': { color: '#EA006B' },
+        '&[aria-current="page"]': { color: '#EA006B' },
+        '&:focus-visible': { outline: '2px solid #EA006B', outlineOffset: 4, borderRadius: 4 },
+    },
+});
+
+export const headerLogoLink = style({
+    display: 'inline-flex',
+    alignItems: 'center',
+    flexShrink: 0,
+    selectors: { '&:focus-visible': { outline: '2px solid #EA006B', outlineOffset: 2, borderRadius: 4 } },
+});
+
 export const spaceFooterLink = style({
     width: '44px',
     height: '44px',
@@ -136,28 +157,18 @@ export const header = style({
     position: 'sticky',
     top: '0',
     zIndex: 12,
-    isolation: 'isolate',
-
     padding: '6px 16px',
 
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: '10px',
-    selectors: {
-        '&::before': {
-            content: '""',
-            position: 'absolute',
-            top: '-1px',
-            right: 0,
-            left: 0,
-            height: 'calc(100% + 13px)',
-            zIndex: -1,
-            pointerEvents: 'none',
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)',
-            maskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 12px), transparent 100%)',
-            WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black calc(100% - 12px), transparent 100%)',
-        },
-    },
+    transition: 'background-color 180ms ease, box-shadow 180ms ease',
+});
+
+export const headerScrolled = style({
+    backgroundColor: 'rgba(252, 251, 250, 0.68)',
+    WebkitBackdropFilter: 'blur(14px) saturate(1.35)',
+    backdropFilter: 'blur(14px) saturate(1.35)',
+    boxShadow: '0 1px 0 rgba(123, 0, 56, 0.08)',
 });

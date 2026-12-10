@@ -1,5 +1,6 @@
 import { globalStyle, style } from '@vanilla-extract/css';
 
+export const modalRoot = style({});
 export const modal = style({ width: '100vw', maxWidth: '100vw' });
 globalStyle('#calendar-page > .ant-modal-root', { position: 'relative', zIndex: 10 });
 globalStyle(`${modal}.ant-modal .ant-modal-container`, {

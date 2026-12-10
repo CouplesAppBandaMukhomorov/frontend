@@ -57,6 +57,7 @@ export default function CalendarEventDetailsModal({ event, currentUserId, open, 
     mask={false}
     zIndex={10}
     className={`${warningModal} ${styles.modal}`}
+    rootClassName={styles.modalRoot}
     transitionName="warning-modal-slide"
     aria-label={event.title}
   >

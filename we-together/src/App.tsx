@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import './App.css';
+import './styles/components-styles/desktop.css';
 import Landing from './components/pages/Landing';
 import Login from './components/pages/Login';
 import Register from './components/pages/Register';
@@ -16,7 +17,7 @@ import ProfileSettings from './components/pages/ProfileSettings';
 import Questionnaire from './components/pages/Questionnaire';
 import Notifications from './components/pages/Notifications';
 import IdeasCards from './components/pages/IdeasCards';
-import IdeaDetail from './components/pages/IdeaDetail';
+import IdeaDetailPage from './components/pages/IdeaDetailPage';
 import ModalSwipeDismiss from './components/ModalSwipeDismiss';
 
 function AppRoutes() {
@@ -30,7 +31,7 @@ function AppRoutes() {
             <Route path='/calendar' element={<CoupleHome section='calendar' />}/>
             <Route path='/ideas' element={<CoupleHome section='ideas' />}/>
             <Route path='/ideas/:folderId' element={<IdeasCards />}/>
-            <Route path='/ideas/:folderId/:cardId' element={<IdeaDetail />}/>
+            <Route path='/ideas/:folderId/:cardId' element={<IdeaDetailPage />}/>
             <Route path='/piggy-bank' element={<Navigate to='/ideas' replace />}/>
             <Route path='/products' element={<Navigate to='/ideas' replace />}/>
             <Route path='/profile' element={<Profile />}/>
