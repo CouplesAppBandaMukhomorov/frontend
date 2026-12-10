@@ -133,7 +133,7 @@ const Register = () => {
                             name="birthday"
                             style={{ marginBottom: '16px' }}
                         >
-                            <DatePicker format="DD/MM/YYYY" className={datePicker} placeholder={t('register.fields.birthday.placeholder')} />
+                            <DatePicker format={{ format: 'DD/MM/YYYY', type: 'mask' }} className={datePicker} placeholder={t('register.fields.birthday.placeholder')} />
                         </Form.Item>
                         <Form.Item 
                             label={t('register.fields.email.label')}

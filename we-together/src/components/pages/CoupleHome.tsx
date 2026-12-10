@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation } from "react-router";
-import { Alert, Button, Flex } from "antd";
+import { Alert, Button, Flex, Spin } from "antd";
 import Title from "antd/es/typography/Title";
-import Text from "antd/es/typography/Text";
 import { ApiError, getCloudError } from "../../api/client";
 import { getMyCouple } from "../../api/createCloud";
 import type { Couple } from "../../api/createCloud";
@@ -16,6 +15,7 @@ import Footer from "../Footer";
 import CalendarDay from "./CalendarDay";
 import HomeDashboard from "./HomeDashboard";
 import Ideas from "./Ideas";
+import Landing from "./Landing";
 
 type HomeState =
   | { status: "loading"; couple: CouplePreview | undefined }
@@ -66,13 +66,11 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
   }, [retry]);
 
   if (state.status === "noCouple") return <Navigate to="/cloud/actions" replace />;
-  if (state.status === "unauthorized") return <Navigate to="/login" replace />;
+  if (state.status === "unauthorized") return section === "home" ? <Landing /> : <Navigate to="/login" replace />;
   if (section === "home" && state.status === "ready") return <HomeDashboard couple={state.couple} />;
   if (section === "ideas" && state.status === "ready") return <Ideas couple={state.couple} />;
 
   const { couple } = state;
-  const [first, second] = couple?.members ?? [];
-
   if (section === "calendar") {
     return (
       <div className={page} id="calendar-page">
@@ -98,20 +96,8 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
     <div className={page}>
       {couple && <Background page={couple.my_role} />}
       <Flex vertical align="center" justify="center" gap={16} style={{ minHeight: "100vh", padding: "24px 16px 96px", textAlign: "center" }}>
-        {section === "home" ? (
-          <>
-            <Title level={1} style={{ margin: 0, fontSize: 28 }}>
-              {second
-                ? t("home.greetingTwo", { first: first.display_name, second: second.display_name })
-                : first
-                  ? t("home.greetingOne", { first: first.display_name })
-                  : t("home.greeting")}
-            </Title>
-            {second && typeof couple?.days_together === "number" && (
-              <Text style={{ fontSize: 20 }}>{t("home.daysTogether", { count: couple.days_together })}</Text>
-            )}
-          </>
-        ) : (
+        {section === "home" && state.status === "loading" && <Spin size="large" />}
+        {section === "ideas" && (
           <Title level={1} style={{ margin: 0, fontSize: 28 }}>
             {t("home.ideasTitle")}
           </Title>
@@ -126,7 +112,7 @@ const CoupleHome = ({ section = "home" }: CoupleHomeProps) => {
           </>
         )}
       </Flex>
-      {couple && (
+      {couple && section !== "home" && (
         <Footer
           role={couple.my_role}
           displayName={couple.members.find(member => member.role === couple.my_role)?.display_name}

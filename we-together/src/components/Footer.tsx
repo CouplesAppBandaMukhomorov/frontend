@@ -46,7 +46,7 @@ const Footer = ({ role, displayName, members, daysTogether, withNavigation = fal
     const location = useLocation();
     const isCalendarPage = location.pathname === '/calendar';
     const isHomePage = location.pathname === '/';
-    const isIdeasPage = location.pathname === '/ideas';
+    const isIdeasPage = location.pathname === '/ideas' || location.pathname.startsWith('/ideas/');
     const [profileName, setProfileName] = useState<string>();
     const isInvitee = role === 'invitee' || (!role && location.pathname === '/cloud/join');
     const name = profileName?.trim() || displayName?.trim() || getRememberedDisplayName() || '';

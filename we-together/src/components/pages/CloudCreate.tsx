@@ -126,10 +126,10 @@ const CloudCreate = () => {
                   <Input className={input} placeholder={t("create.cloudNamePlaceholder")} />
                 </Form.Item>
                 <Form.Item name="datingStart" label={t("create.datingStart")} rules={[{ required: true, message: t("create.datingStartRequired") }]}>
-                  <DatePicker format="DD/MM/YYYY" className={datePicker} placeholder={t("create.datePlaceholder")} />
+                  <DatePicker format={{ format: 'DD/MM/YYYY', type: 'mask' }} className={datePicker} placeholder={t("create.datePlaceholder")} />
                 </Form.Item>
                 <Form.Item name="weddingDay" label={t("create.weddingDate")}>
-                  <DatePicker format="DD/MM/YYYY" className={datePicker} placeholder={t("create.datePlaceholder")} />
+                  <DatePicker format={{ format: 'DD/MM/YYYY', type: 'mask' }} className={datePicker} placeholder={t("create.datePlaceholder")} />
                 </Form.Item>
                 <Form.Item label={null}>
                   <Button className={filledButton} block htmlType="submit" disabled={!cloudName?.trim() || !datingStart?.isValid()} color="primary" variant="filled" size="large" shape="round">{t("create.button")}</Button>

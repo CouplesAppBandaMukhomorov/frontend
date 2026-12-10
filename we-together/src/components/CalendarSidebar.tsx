@@ -69,7 +69,7 @@ export default function CalendarSidebar({ open, selectedDate, view, onClose, onD
           onSelect={(date, info) => {
             if (info.source === 'date') {
               onDateChange(date.toDate());
-              onViewChange('month');
+              onViewChange('day');
               onClose();
             }
           }}

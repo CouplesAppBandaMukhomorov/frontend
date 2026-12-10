@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
+import type { CalendarRef } from '@fullcalendar/react';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
@@ -82,6 +83,7 @@ export default function CalendarDay() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [serverEvents, setServerEvents] = useState<CalendarEvent[]>([]);
+  const [loadedRangeStart, setLoadedRangeStart] = useState<number | null>(null);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
@@ -93,7 +95,15 @@ export default function CalendarDay() {
   const [monthYears, setMonthYears] = useState(() => ({ start: new Date().getFullYear() - 2, end: new Date().getFullYear() + 2 }));
   const [couple, setCouple] = useState<Couple | null>(null);
   const todayDate = startOfDay(new Date());
+  const initialScrollTime = useMemo(() => {
+    const now = new Date();
+    return view === 'day' && sameDay(selectedDate, now)
+      ? `${formatTime(Math.max(0, now.getHours() * 60 + now.getMinutes() - 120))}:00`
+      : '09:00:00';
+  }, [selectedDate, view]);
   const calendarRef = useRef<HTMLDivElement>(null);
+  const fullCalendarRef = useRef<CalendarRef>(null);
+  const autoScrolledDay = useRef<number | null>(null);
   const monthPickerRef = useRef<HTMLElement>(null);
   const monthScrollOffset = useRef<{ width: number; left: number } | null>(null);
   const expandingMonths = useRef(false);
@@ -214,11 +224,34 @@ export default function CalendarDay() {
     let active = true;
     queueMicrotask(() => { if (active) { setEventsLoading(true); setEventsError(false); } });
     listCalendarEvents(new Date(rangeStart), new Date(rangeEnd))
-      .then(items => { if (active) setServerEvents(items.map(item => fromCalendarApi(item, couple))); })
+      .then(items => {
+        if (!active) return;
+        setServerEvents(items.map(item => fromCalendarApi(item, couple)));
+        setLoadedRangeStart(rangeStart);
+      })
       .catch(() => { if (active) { setServerEvents([]); setEventsError(true); } })
       .finally(() => { if (active) setEventsLoading(false); });
     return () => { active = false; };
   }, [couple, rangeStart, rangeEnd, refreshVersion]);
+  useLayoutEffect(() => {
+    autoScrolledDay.current = null;
+  }, [rangeStart, view]);
+  useLayoutEffect(() => {
+    if (view !== 'day') return;
+    if (loadedRangeStart !== rangeStart || autoScrolledDay.current === rangeStart) return;
+    const firstEventStart = serverEvents
+      .filter(event => !event.allDay && event.start.getTime() < rangeEnd && event.end.getTime() > rangeStart)
+      .reduce<number | null>((earliest, event) => {
+        const start = Math.max(event.start.getTime(), rangeStart);
+        return earliest === null ? start : Math.min(earliest, start);
+      }, null);
+    if (firstEventStart !== null) {
+      const start = new Date(firstEventStart);
+      const minutes = Math.max(0, start.getHours() * 60 + start.getMinutes() - 60);
+      fullCalendarRef.current?.getApi().scrollToTime(`${formatTime(minutes)}:00`);
+    }
+    autoScrolledDay.current = rangeStart;
+  }, [loadedRangeStart, rangeStart, rangeEnd, serverEvents, view]);
   useEffect(() => {
     if (!couple) return;
     const refreshIfVisible = () => {
@@ -450,6 +483,7 @@ export default function CalendarDay() {
         onTouchCancel={() => { swipeStart.current = null; }}
       >
         <FullCalendar
+          ref={fullCalendarRef}
           key={`${view}-${selectedDate.toDateString()}`}
           plugins={calendarPlugins}
           locale={ruLocale}
@@ -466,7 +500,7 @@ export default function CalendarDay() {
           slotDuration="01:00:00"
           slotMinHeight={90}
           slotHeaderFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-          scrollTime="09:00:00"
+          scrollTime={initialScrollTime}
           nowIndicator
           nowIndicatorLineClass={styles.nowIndicatorLine}
           nowIndicatorDotClass={styles.nowIndicatorDot}

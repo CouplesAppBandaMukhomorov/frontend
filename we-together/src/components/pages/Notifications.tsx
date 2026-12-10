@@ -187,7 +187,7 @@ export default function Notifications() {
     <Footer role={couple?.my_role} members={couple?.members} daysTogether={couple?.days_together} displayName={couple?.members.find(member => member.role === couple.my_role)?.display_name} withNavigation />
     <Modal title={t('proposalTitle')} open={Boolean(proposalId)} onCancel={() => setProposalId(null)} footer={null} destroyOnHidden>
       <Form layout="vertical">
-        <Form.Item label={t('proposalDate')}><DatePicker className={styles.formControl} format="DD.MM.YYYY" /></Form.Item>
+        <Form.Item label={t('proposalDate')}><DatePicker className={styles.formControl} format={{ format: 'DD.MM.YYYY', type: 'mask' }} /></Form.Item>
         <Form.Item label={t('proposalTime')}><TimePicker className={styles.formControl} format="HH:mm" /></Form.Item>
         <Form.Item label={t('proposalIdea')}><Select className={styles.formControl} placeholder={t('proposalIdeaPlaceholder')} disabled /></Form.Item>
         <Form.Item label={t('proposalComment')}><Input.TextArea rows={3} placeholder={t('proposalCommentPlaceholder')} /></Form.Item>

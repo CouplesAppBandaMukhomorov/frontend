@@ -32,7 +32,7 @@ export const homeSoonSection = style([homeSection, { gap: 4 }]);
 export const homeSectionTitle = style({ margin: 0, fontSize: 14, lineHeight: '22px', fontWeight: 700 });
 export const homeSoonTitle = style({ fontSize: 14, lineHeight: '22px', overflowWrap: 'anywhere' });
 export const homeSoonDate = style({ color: 'rgba(0,0,0,.45)', fontSize: 10, lineHeight: '15px', textTransform: 'uppercase' });
-export const homeQuickActions = style({ display: 'flex', gap: 8 });
+export const homeQuickActions = style({ display: 'flex', gap: 8, '@media': { '(max-width: 374px)': { flexDirection: 'column' } } });
 export const homeQuickAction = style({
   flex: '1 1 0', display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, minHeight: 68,
   border: 0, borderRadius: 16, padding: '12px 8px', boxSizing: 'border-box',
@@ -43,6 +43,7 @@ export const homeQuickAction = style({
   selectors: { '&:focus-visible': { outline: '2px solid #EA006B', outlineOffset: 3 } },
 });
 export const homeQuickIcon = style({ position: 'relative', width: 32, height: 32, flexShrink: 0, fontSize: 32, lineHeight: '32px' });
+export const homeQuickIdeaLabel = style({ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' });
 export const homeQuickIconBulb = style({ color: '#FAAD14' });
 export const homeQuickIconHeart = style({ color: '#EA006B' });
 export const homeQuickPlus = style({ position: 'absolute', bottom: 0, right: 0, fontSize: 12, lineHeight: '12px', background: '#fff', borderRadius: '50%' });

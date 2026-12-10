@@ -171,7 +171,7 @@ export default function HomeDashboard({ couple }: { couple: Couple }) {
           <div className={styles.homeQuickActions}>
             <Button type="text" className={styles.homeQuickAction} onClick={() => navigate('/ideas')}>
               <span className={`${styles.homeQuickIcon} ${styles.homeQuickIconBulb}`}><BulbFilled /><PlusCircleOutlined className={styles.homeQuickPlus} /></span>
-              <span>{t('home.addIdea')}</span>
+              <span className={styles.homeQuickIdeaLabel}>{t('home.addIdea')}</span>
             </Button>
             <Button type="text" className={styles.homeQuickAction} onClick={() => navigate('/calendar?create=date')}>
               <span className={`${styles.homeQuickIcon} ${styles.homeQuickIconHeart}`}><HeartFilled /><PlusCircleOutlined className={styles.homeQuickPlus} /></span>

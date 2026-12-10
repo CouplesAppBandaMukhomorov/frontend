@@ -304,7 +304,7 @@ const ProfileSettings = () => {
         {avatarFile && <Alert type="info" showIcon message={t("settingsPage.photoUploadUnavailable")} action={<Button size="small" onClick={() => setAvatarFile(null)}>{t("settingsPage.cancel")}</Button>} />}
         {!avatarFile && avatarUrl && <Button type="link" onClick={() => setAvatarUrl(null)} style={{ alignSelf: "flex-start", padding: 0 }}>{t("settingsPage.removeAvatar")}</Button>}
         <label className={settingsField}><span>{t("settingsPage.birthday")}</span>
-          <DatePicker className={settingsInput} value={birthday ? dayjs(birthday) : null} onChange={date => setBirthday(date?.format("YYYY-MM-DD") ?? null)} format="DD.MM.YYYY" disabledDate={date => date.isAfter(dayjs(), "day")} allowClear placeholder={t("settingsPage.birthdayPlaceholder")} />
+          <DatePicker className={settingsInput} value={birthday ? dayjs(birthday) : null} onChange={date => setBirthday(date?.format("YYYY-MM-DD") ?? null)} format={{ format: 'DD.MM.YYYY', type: 'mask' }} disabledDate={date => date.isAfter(dayjs(), "day")} allowClear placeholder={t("settingsPage.birthdayPlaceholder")} />
         </label>
         <label className={settingsField}><span>Email</span><Input className={settingsInput} type="email" value={email} onChange={event => { setEmail(event.target.value); setEmailError(""); }} autoComplete="email" maxLength={320} status={emailError ? "error" : undefined} /></label>
         {emailError && <Alert type="error" showIcon message={emailError} />}

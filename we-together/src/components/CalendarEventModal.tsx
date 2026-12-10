@@ -148,11 +148,11 @@ function EventForm({ selectedDate, role, event, initialCalendar, initialTitle, i
             <Switch checked={allDay} onChange={setAllDay} aria-label={t('event.allDay')} />
           </div>
           <div className={styles.dateRow}>
-            <DatePicker className={styles.datePicker} value={startDate} onChange={date => { if (date) setStartDate(date); }} format="DD.MM.YYYY" allowClear={false} aria-label={t('event.startDate')} />
+            <DatePicker className={styles.datePicker} value={startDate} onChange={date => { if (date) setStartDate(date); }} format={{ format: 'DD.MM.YYYY', type: 'mask' }} allowClear={false} aria-label={t('event.startDate')} />
             {!allDay && <TimePicker className={styles.timePicker} value={startTime} onChange={time => { if (time) setStartTime(time); }} format="HH:mm" minuteStep={5} allowClear={false} aria-label={t('event.startTime')} />}
           </div>
           <div className={styles.dateRow}>
-            <DatePicker className={styles.datePicker} value={endDate} onChange={date => { if (date) setEndDate(date); }} format="DD.MM.YYYY" allowClear={false} aria-label={t('event.endDate')} />
+            <DatePicker className={styles.datePicker} value={endDate} onChange={date => { if (date) setEndDate(date); }} format={{ format: 'DD.MM.YYYY', type: 'mask' }} allowClear={false} aria-label={t('event.endDate')} />
             {!allDay && <TimePicker className={styles.timePicker} value={endTime} onChange={time => { if (time) setEndTime(time); }} format="HH:mm" minuteStep={5} allowClear={false} aria-label={t('event.endTime')} />}
           </div>
           <div className={styles.selectRow}>
