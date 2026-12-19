@@ -51,7 +51,7 @@ export default function WarningModal({
       title={null}
       footer={null}
       closable={false}
-      width={375}
+      width="100%"
       className={`${warningModal}${className ? ` ${className}` : ""}`}
       transitionName="warning-modal-slide"
       aria-label={ariaLabel ?? (typeof title === "string" ? title : "Предупреждение")}

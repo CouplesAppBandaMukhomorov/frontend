@@ -42,6 +42,7 @@ export function deleteIdeasFolder(id: string): Promise<null> {
 
 export type IdeasPriority = 'low' | 'medium' | 'high';
 export type IdeasCardStatus = 'active' | 'planned' | 'completed';
+export type IdeasCardCurrency = 'RUB' | 'USD' | 'EUR' | 'KZT';
 
 export interface IdeasCard {
   id: string;
@@ -52,6 +53,7 @@ export interface IdeasCard {
   link_url: string | null;
   price_min: string | null;
   price_max: string | null;
+  currency: IdeasCardCurrency;
   priority: IdeasPriority | null;
   event_ids: string[];
   author: { id: string; display_name: string };
@@ -68,6 +70,7 @@ export interface IdeasCardInput {
   link_url?: string;
   photo_url?: string;
   price_min?: string;
+  currency?: IdeasCardCurrency;
   priority?: IdeasPriority;
   is_activity?: boolean | null;
 }

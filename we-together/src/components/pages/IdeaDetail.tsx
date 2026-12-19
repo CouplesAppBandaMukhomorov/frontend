@@ -8,11 +8,11 @@ import type { Couple } from '../../api/createCloud';
 import { getCalendarEvent } from '../../api/calendar';
 import { createIdeasComment, deleteIdeasCard, getIdeasCard, getIdeasFolder, listIdeasComments, removeIdeasReaction, setIdeasReaction, updateIdeasCard } from '../../api/ideas';
 import type { IdeasCard, IdeasComment, IdeasFolder } from '../../api/ideas';
+import { formatIdeasPrice } from '../../utils/formatIdeasPrice';
 import * as styles from '../../styles/components-styles/idea-detail.css';
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 const commentFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const moneyFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const emoji: Record<string, string> = { want: '😍', like: '👍', love: '❤️', fire: '🔥', laugh: '😂', cry: '😭', pray: '🙏' };
 const supportedReactions = ['want', 'like'] as const;
 
@@ -121,7 +121,7 @@ export default function IdeaDetail() {
           {eventDate && kind === 'activity' && !completed && <div className={styles.date}><span className={styles.dateText}><CalendarOutlined className={styles.dateIcon} />{eventDate}</span><Link className={styles.calendarLink} to={`/calendar?event=${encodeURIComponent(card.event_ids[0])}`}>{t('toCalendar')}</Link></div>}
           {card.priority && <div className={styles.property}><StarFilled /> {t(`priority.${card.priority}`)}</div>}
           {booked && <div className={styles.property}><GiftOutlined /> {t('booked')}</div>}
-          {(Number.isFinite(price) || safeLink) && <div className={styles.priceLine}><span>{Number.isFinite(price) ? `${moneyFormatter.format(price)} ₽` : ''}</span>{safeLink && <a className={styles.link} href={safeLink} target="_blank" rel="noopener noreferrer">{t('link')} <ExportOutlined /></a>}</div>}
+          {(Number.isFinite(price) || safeLink) && <div className={styles.priceLine}><span>{Number.isFinite(price) ? formatIdeasPrice(price, card.currency) : ''}</span>{safeLink && <a className={styles.link} href={safeLink} target="_blank" rel="noopener noreferrer">{t('link')} <ExportOutlined /></a>}</div>}
           {groupedReactions.length > 0 && <div className={styles.reactionSummary}>{groupedReactions.map(([reaction, count]) => <span className={reaction === ownReaction ? styles.ownReactionGroup : styles.reactionGroup} key={reaction}>{emoji[reaction] ?? '💬'} {count}</span>)}</div>}
         </section>
         {card.description && <section className={styles.description}><p className={expanded ? styles.descriptionExpanded : styles.descriptionText}>{card.description}</p>{card.description.length > 155 && <button className={styles.moreDescription} onClick={() => setExpanded(current => !current)}>{t(expanded ? 'less' : 'more')}</button>}</section>}

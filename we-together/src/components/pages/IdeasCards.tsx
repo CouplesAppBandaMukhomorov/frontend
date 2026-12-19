@@ -9,21 +9,20 @@ import { getCalendarEvent, updateCalendarEvent } from '../../api/calendar';
 import type { CalendarApiEvent } from '../../api/calendar';
 import { ApiError } from '../../api/client';
 import { createIdeasCard, deleteIdeasCard, getIdeasFolder, listIdeasCards, listIdeasFolders, updateIdeasCard } from '../../api/ideas';
-import type { IdeasCard, IdeasCardInput, IdeasFolder, IdeasPriority } from '../../api/ideas';
+import type { IdeasCard, IdeasCardCurrency, IdeasCardInput, IdeasFolder, IdeasPriority } from '../../api/ideas';
+import { formatIdeasPrice } from '../../utils/formatIdeasPrice';
 import Footer from '../Footer';
 import IdeasFormModal from '../IdeasFormModal';
 import * as styles from '../../styles/components-styles/ideas-cards.css';
 import Header from '../Header';
 
 type CardKind = 'activity' | 'wish' | 'none';
-type CardCurrency = 'RUB' | 'USD' | 'EUR' | 'KZT';
-const currencyOptions: { value: CardCurrency; label: string }[] = [
+const currencyOptions: { value: IdeasCardCurrency; label: string }[] = [
   { value: 'RUB', label: '₽, RUB' },
   { value: 'USD', label: '$, USD' },
   { value: 'EUR', label: '€, EUR' },
   { value: 'KZT', label: '₸, KZT' },
 ];
-const priceFormatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 const linkedDateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' });
@@ -107,7 +106,7 @@ function CardPreview({ card, folder, archived, myId, originFolderId, pickEventId
     <div className={styles.author}><span className={own ? styles.avatar : styles.partnerAvatar}>{card.author.display_name?.charAt(0).toLocaleUpperCase('ru') || '?'}</span><span>{card.author.display_name}</span></div>
     {card.priority && <div className={styles.meta}><StarFilled /> {t(`priority.${card.priority}`)}</div>}
     <h3 ref={titleRef} className={styles.title} title={card.title}>{card.title}</h3>
-    {showPrice && <div className={styles.price}>{priceFormatter.format(price)} ₽{card.price_max && Number(card.price_max) !== price ? ` – ${priceFormatter.format(Number(card.price_max))} ₽` : ''}</div>}
+    {showPrice && <div className={styles.price}>{formatIdeasPrice(price, card.currency)}{card.price_max && Number(card.price_max) !== price ? ` – ${formatIdeasPrice(Number(card.price_max), card.currency)}` : ''}</div>}
     {completed ? <div className={styles.done}><CheckCircleFilled /> {t('completed')}</div> : booked ? <div className={styles.meta}><GiftOutlined /> {t('booked')}</div> : date && kind === 'activity' ? <div className={styles.meta}><CalendarOutlined /> {date}</div> : null}
     {reactions.length > 0 && <div className={styles.reactions}>{reactions.map(([reaction, count]) => <span key={reaction} title={reaction}>{reactionEmoji[reaction] ?? '💬'} {count}</span>)}</div>}
   </article>;
@@ -148,7 +147,7 @@ export default function IdeasCards() {
   const [photoError, setPhotoError] = useState('');
   const [linkError, setLinkError] = useState('');
   const [price, setPrice] = useState('');
-  const [currency, setCurrency] = useState<CardCurrency>('RUB');
+  const [currency, setCurrency] = useState<IdeasCardCurrency>('RUB');
   const [priority, setPriority] = useState<IdeasPriority | undefined>();
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
@@ -183,7 +182,7 @@ export default function IdeasCards() {
       const selfId = nextCouple.members.find(member => member.role === nextCouple.my_role)?.id;
       if (cardToEdit && cardToEdit.author.id === selfId) {
         setEditing(cardToEdit); setSelectedFolder(cardToEdit.folder_id); setTitle(cardToEdit.title);
-        setPhoto(cardToEdit.photo_url ?? ''); setLink(cardToEdit.link_url ?? ''); setPrice(cardToEdit.price_min ?? ''); setCurrency('RUB');
+        setPhoto(cardToEdit.photo_url ?? ''); setLink(cardToEdit.link_url ?? ''); setPrice(cardToEdit.price_min ?? ''); setCurrency(cardToEdit.currency);
         setPriority(cardToEdit.priority ?? undefined); setDescription(cardToEdit.description ?? '');
         const cardFolder = nextFolders.find(item => item.id === cardToEdit.folder_id);
         setKind(kindOf(cardToEdit, cardFolder)); setFormOpen(true);
@@ -195,7 +194,7 @@ export default function IdeasCards() {
   const cards = tab === 'archive' ? archiveCards : activeCards;
   const visible = cards.filter(card => card.title.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')) && (!priorityFilter || card.priority === priorityFilter) && (!pickMode || (card.is_activity && card.status === 'active' && folders.some(folder => folder.id === card.folder_id && folder.allows_activities && !folder.is_wishlist))));
   const folderMap = useMemo(() => new Map(folders.map(item => [item.id, item])), [folders]);
-  const canSave = Boolean(title.trim() && selectedFolder) && !saving && !photoFile && currency === 'RUB' && kind !== 'none';
+  const canSave = Boolean(title.trim() && selectedFolder) && !saving && !photoFile;
   const selectedFolderDetails = selectedFolder ? folderMap.get(selectedFolder) : undefined;
   const linkedStart = linkedEvent ? new Date(linkedEvent.start.date ? `${linkedEvent.start.date}T12:00:00` : linkedEvent.start.date_time ?? '') : null;
   const linkedEnd = linkedEvent ? new Date(linkedEvent.end.date ? `${linkedEvent.end.date}T12:00:00` : linkedEvent.end.date_time ?? '') : null;
@@ -210,7 +209,7 @@ export default function IdeasCards() {
     if (card.author.id !== myId) return;
     clearSelectedPhoto();
     setUnlinkPending(false);
-    setEditing(card); setSelectedFolder(card.folder_id); setTitle(card.title); setPhoto(card.photo_url ?? ''); setLink(card.link_url ?? ''); setPhotoError(''); setLinkError(''); setPrice(card.price_min ?? ''); setCurrency('RUB'); setPriority(card.priority ?? undefined); setDescription(card.description ?? ''); setKind(kindOf(card, folderMap.get(card.folder_id))); setFormOpen(true);
+    setEditing(card); setSelectedFolder(card.folder_id); setTitle(card.title); setPhoto(card.photo_url ?? ''); setLink(card.link_url ?? ''); setPhotoError(''); setLinkError(''); setPrice(card.price_min ?? ''); setCurrency(card.currency); setPriority(card.priority ?? undefined); setDescription(card.description ?? ''); setKind(kindOf(card, folderMap.get(card.folder_id))); setFormOpen(true);
   };
   const save = async (openCalendar = false) => {
     if (!canSave || !selectedFolder || (editing && editing.author.id !== myId) || (openCalendar && !canLinkCalendar)) return;
@@ -221,7 +220,7 @@ export default function IdeasCards() {
     if (normalizedLink === null || normalizedPhoto === null) return;
     if (normalizedLink) setLink(normalizedLink);
     if (normalizedPhoto) setPhoto(normalizedPhoto);
-    const input: IdeasCardInput = { folder_id: selectedFolder, title: title.trim(), is_activity: kind === 'activity', ...(description.trim() ? { description: description.trim() } : {}), ...(normalizedLink ? { link_url: normalizedLink } : {}), ...(normalizedPhoto ? { photo_url: normalizedPhoto } : {}), ...(price.trim() ? { price_min: price.trim().replace(',', '.') } : {}), ...(priority ? { priority } : {}) };
+    const input: IdeasCardInput = { folder_id: selectedFolder, title: title.trim(), currency, is_activity: kind === 'none' ? null : kind === 'activity', ...(description.trim() ? { description: description.trim() } : {}), ...(normalizedLink ? { link_url: normalizedLink } : {}), ...(normalizedPhoto ? { photo_url: normalizedPhoto } : {}), ...(price.trim() ? { price_min: price.trim().replace(',', '.') } : {}), ...(priority ? { priority } : {}) };
     setSaving(true); setError('');
     try {
       let savedCard: IdeasCard;
@@ -337,11 +336,9 @@ export default function IdeasCards() {
           <label htmlFor="ideas-card-price">{t('price')}</label>
           <div className={styles.priceLine}>
             <Input id="ideas-card-price" value={price} onChange={event => setPrice(event.target.value)} inputMode="decimal" />
-            <Select<CardCurrency> className={styles.currencySelect} value={currency} onChange={setCurrency} options={currencyOptions} aria-label={t('currency')} />
+            <Select<IdeasCardCurrency> className={styles.currencySelect} value={currency} onChange={setCurrency} options={currencyOptions} aria-label={t('currency')} />
           </div>
         </div>
-        {currency !== 'RUB' && <Alert type="info" showIcon message={t('currencyUnavailable')} />}
-        {kind === 'none' && <Alert type="info" showIcon message={t('typeUnavailable')} />}
         <label className={styles.field}>{t('priorityLabel')}<Select className={styles.roundSelect} allowClear value={priority} onChange={setPriority} options={(['high', 'medium', 'low'] as const).map(value => ({ value, label: t(`priority.${value}`) }))} placeholder={t('noPriority')} /></label>
         <label className={styles.field}>{t('description')}<Input.TextArea value={description} onChange={event => setDescription(event.target.value)} rows={2} /></label>
         {kind === 'activity' && <>

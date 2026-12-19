@@ -125,11 +125,7 @@
     { "value": "Прикосновения", "label": "Физические прикосновения" }
   ],
   "shortFields": [
-    "favorite_food", "favorite_sweets", "favorite_fruits_and_berries",
-    "favorite_color", "favorite_smell", "favorite_flowers",
-    "favorite_drink", "favorite_movies", "favorite_series",
-    "favorite_singer_and_band", "favorite_song", "shoe_size",
-    "clothing_size", "favorite_leisure_locations", "habits_to_overcome"
+    "favorite_color", "favorite_smell", "shoe_size", "clothing_size"
   ],
   "ui": {
     "partnerFallback": "партнёр",

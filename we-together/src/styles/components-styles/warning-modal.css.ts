@@ -12,7 +12,7 @@ globalStyle(`${warningModal}.ant-modal .ant-modal-container`, {
   bottom: 0,
   left: 0,
   boxSizing: "border-box",
-  width: "min(375px, 100vw)",
+  width: "100%",
   maxHeight: "100dvh",
   overflowY: "auto",
   backgroundColor: "var(--ant-modal-content-bg)",

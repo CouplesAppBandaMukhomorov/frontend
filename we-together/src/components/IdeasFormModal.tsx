@@ -17,7 +17,7 @@ export default function IdeasFormModal({ open, onClose, title, children }: Ideas
     title={null}
     footer={null}
     closable={false}
-    width={375}
+    width="100%"
     className={`${warningModal} ${styles.formModal}`}
     transitionName="warning-modal-slide"
     aria-label={title}

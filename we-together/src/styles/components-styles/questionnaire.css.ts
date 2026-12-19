@@ -44,7 +44,7 @@ export const questionnaireEditField = style({
   margin: 0, padding: 0, border: 0, color: "#292935",
   fontSize: 14, lineHeight: "21px",
 });
-globalStyle(`${questionnaireEditField} > .ant-input`, { borderRadius: 16, borderColor: "#D6D6D6", paddingInline: 12 });
+globalStyle(`${questionnaireEditField} > .ant-input`, { borderRadius: 16, borderColor: "#D6D6D6", paddingInline: 12, fontSize: 16 });
 globalStyle(`${questionnaireEditField} > .ant-input-affix-wrapper`, { borderRadius: 16 });
 globalStyle(`${questionnaireEditField} .ant-input-data-count`, { color: "#999", fontSize: 12 });
 
@@ -162,6 +162,7 @@ export const coupleEditorLabel = style({ color: "#292935" });
 export const coupleEditorPerson = style({ display: "flex", flexDirection: "column", gap: 5 });
 export const coupleEditorPersonLabel = style({ fontSize: 14 });
 export const coupleDateInput = style({ width: "100%", borderRadius: 16 });
-globalStyle(`${coupleEditorField} .ant-input`, { borderRadius: 14, borderColor: "#D6D6D6" });
+globalStyle(`${coupleEditorField} .ant-input`, { borderRadius: 14, borderColor: "#D6D6D6", fontSize: 16 });
+globalStyle(`${coupleEditorField} .ant-picker-input > input`, { fontSize: 16 });
 globalStyle(`${coupleEditorField} .ant-input-data-count`, { color: "#999", fontSize: 12 });
 globalStyle(`${coupleEditorField} .ant-input-disabled`, { color: "#9A9A9A" });

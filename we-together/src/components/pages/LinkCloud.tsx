@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Flex, Input, Spin } from "antd";
@@ -35,6 +35,7 @@ const LinkCloud = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const linkCode = searchParams.get("code");
   const [value, setValue] = useState(searchParams.get("code") || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -43,6 +44,23 @@ const LinkCloud = () => {
   const [joinedRole, setJoinedRole] = useState<CoupleRole>();
   const [joinedName, setJoinedName] = useState<string>();
   const [joinedMembers, setJoinedMembers] = useState<Couple["members"]>();
+
+  useEffect(() => {
+    const code = parseCode(linkCode ?? "");
+    if (!code) return;
+    let active = true;
+    Promise.resolve().then(() => { if (active) setLoading(true); return getInvitation(code); }).then(invitation => {
+      if (!active) return;
+      if (invitation.status === "pending") setPreview(invitation);
+      else setError(t(invitation.status === "expired" ? "join.expired" : "join.inactive"));
+    }).catch(caught => {
+      if (!active) return;
+      if (caught instanceof ApiError && (caught.code === "invalid_token" || caught.code === "missing_token")) {
+        navigate(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+      } else setError(getCloudError(caught));
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [linkCode, location.pathname, location.search, navigate, t]);
 
   const handleError = (caught: unknown) => {
     if (caught instanceof ApiError && (caught.code === "invalid_token" || caught.code === "missing_token")) {
@@ -101,7 +119,7 @@ const LinkCloud = () => {
       <Header type="back" />
       <Flex className={margin} vertical justify="center" align="center" gap={32} style={{ minHeight: "80vh" }}>
         <img width={310} src={logo} alt={t("together")} />
-        {!joined && (
+        {!joined && !preview && (!linkCode || error) && (
           <Flex vertical gap={8} align="center" style={{ width: "100%" }}>
             <Text>{t("join.link")}</Text>
             <Input.Search

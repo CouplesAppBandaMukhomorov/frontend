@@ -151,14 +151,16 @@ globalStyle(`${today} svg`, {
 });
 
 export const add = style({
+  display: 'flex !important',
+  alignItems: 'center',
+  justifyContent: 'center',
   border: '1px solid #ff0087',
   background: '#ffe0f0',
   color: '#ff0087',
-  fontSize: 27,
-  fontWeight: 300,
-  lineHeight: 1,
   selectors: { '&:disabled': { cursor: 'default', opacity: 0.7 } },
 });
+globalStyle(`${add} .anticon`, { fontSize: 17 });
+globalStyle(`${add} .anticon svg`, { width: 17, height: 17 });
 
 export const dates = style({
   display: 'grid',

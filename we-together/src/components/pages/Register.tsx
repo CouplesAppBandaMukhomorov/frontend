@@ -1,6 +1,6 @@
 import Background from "../Background";
 import { page } from "../../styles/components-styles/background.css";
-import { Alert, Button, DatePicker, Flex, Form, Input } from 'antd';
+import { Alert, Button, Checkbox, DatePicker, Flex, Form, Input } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { filledButton, outlinedButton } from "../../styles/components-styles/button.css";
@@ -9,7 +9,7 @@ import Title from "antd/es/typography/Title";
 import Text from "antd/es/typography/Text";
 import Link from "antd/es/typography/Link";
 import { datePicker, input, link } from "../../styles/components-styles/common.css";
-import { authPage, authPageMargin } from "../../styles/components-styles/auth.css";
+import { authPage, authPageMargin, consentCheckbox } from "../../styles/components-styles/auth.css";
 import { useNavigate, useSearchParams } from "react-router";
 import { useState } from "react";
 import { AuthError, register } from "../../api/auth";
@@ -20,6 +20,7 @@ interface RegisterFormValues {
     email: string;
     password: string;
     birthday?: Dayjs;
+    personalDataConsent: boolean;
 }
 
 const Register = () => {
@@ -133,7 +134,7 @@ const Register = () => {
                             name="birthday"
                             style={{ marginBottom: '16px' }}
                         >
-                            <DatePicker format={{ format: 'DD/MM/YYYY', type: 'mask' }} className={datePicker} placeholder={t('register.fields.birthday.placeholder')} />
+                            <DatePicker format="DD/MM/YYYY" inputReadOnly={false} className={datePicker} placeholder={t('register.fields.birthday.placeholder')} />
                         </Form.Item>
                         <Form.Item 
                             label={t('register.fields.email.label')}
@@ -163,6 +164,13 @@ const Register = () => {
                             ]}
                         >
                             <Input.Password className={input} placeholder={t('register.fields.password.placeholder')} />
+                        </Form.Item>
+                        <Form.Item
+                            name="personalDataConsent"
+                            valuePropName="checked"
+                            rules={[{ validator: (_, checked: boolean) => checked ? Promise.resolve() : Promise.reject(new Error(t('register.consentRequired'))) }]}
+                        >
+                            <Checkbox className={consentCheckbox}>{t('register.personalDataConsent')}</Checkbox>
                         </Form.Item>
                         <Form.Item label={null}>
                             <Button className={filledButton} block htmlType="submit" loading={loading} disabled={loading} color="primary" variant="filled" size="large" shape="round">{t('register.submit')}</Button>

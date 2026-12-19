@@ -6,7 +6,7 @@ import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
 import classicThemePlugin from '@fullcalendar/react/themes/classic';
 import ruLocale from '@fullcalendar/react/locales/ru';
-import { CaretDownOutlined, MenuOutlined } from '@ant-design/icons';
+import { CaretDownOutlined, MenuOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, message, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
@@ -417,7 +417,7 @@ export default function CalendarDay() {
             >
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 10h16" /></svg>
             </button>
-            {!linkCardId && <Button className={styles.add} aria-label={t('event.open')} title={t('event.open')} onClick={() => { setEditingEvent(null); setEventFormVersion(version => version + 1); setEventModalOpen(true); }}>+</Button>}
+            {!linkCardId && <Button className={styles.add} icon={<PlusOutlined />} aria-label={t('event.open')} title={t('event.open')} onClick={() => { setEditingEvent(null); setEventFormVersion(version => version + 1); setEventModalOpen(true); }} />}
           </div>
         </div>
         {view === 'month' && monthsOpen && <nav
@@ -498,7 +498,7 @@ export default function CalendarDay() {
           slotMinTime="00:00:00"
           slotMaxTime="24:00:00"
           slotDuration="01:00:00"
-          slotMinHeight={90}
+          slotMinHeight={60}
           slotHeaderFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
           scrollTime={initialScrollTime}
           nowIndicator
@@ -569,8 +569,8 @@ export default function CalendarDay() {
               <div className={`${styles.eventContent}${view === 'week' ? ` ${styles.weekEventContent}` : ''}`}>
                 <span className={styles.eventTitle}>{info.event.title}</span>
                 {google && view !== 'week' && <span className={styles.google} aria-label={t('googleImported')}>G</span>}
-                {view === 'day' && !info.event.allDay && duration >= 30 && <span className={styles.eventTime}>{formatTime(info.event.start!.getHours() * 60 + info.event.start!.getMinutes())}–{formatTime(info.event.end!.getHours() * 60 + info.event.end!.getMinutes())}</span>}
-                {view === 'day' && !info.event.allDay && duration > 45 && description && <span className={styles.eventDescription}>{description}</span>}
+                {view === 'day' && !info.event.allDay && duration >= 45 && <span className={styles.eventTime}>{formatTime(info.event.start!.getHours() * 60 + info.event.start!.getMinutes())}–{formatTime(info.event.end!.getHours() * 60 + info.event.end!.getMinutes())}</span>}
+                {view === 'day' && !info.event.allDay && duration >= 60 && description && <span className={styles.eventDescription}>{description}</span>}
               </div>
             );
           }}
