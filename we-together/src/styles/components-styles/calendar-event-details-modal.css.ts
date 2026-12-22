@@ -60,7 +60,7 @@ export const description = style({ whiteSpace: 'pre-wrap' });
 export const google = style({ flex: '0 0 18px', color: '#f39800', fontSize: 20, fontWeight: 700 });
 export const linkedCard = style({ display: 'grid', gridTemplateColumns: '23px minmax(0, 1fr)', alignItems: 'center', columnGap: 8, rowGap: 12, marginTop: 16, paddingTop: 24, borderTop: '1px solid #006da0', color: '#242328' });
 export const linkedCardTitle = style({ gridColumn: 2, gridRow: 1, fontSize: 14, lineHeight: '21px', overflowWrap: 'anywhere' });
-export const linkedCardAvatar = style({ display: 'grid', gridColumn: 1, gridRow: 2, placeItems: 'center', width: 23, height: 23, borderRadius: '50%', background: '#ea006b', color: '#fff', fontSize: 11, fontWeight: 700 });
+export const linkedCardAvatar = style({ display: 'grid', gridColumn: 1, gridRow: 2, placeItems: 'center', width: 23, height: 23, borderRadius: '50%', overflow: 'hidden', background: '#ea006b', color: '#fff', fontSize: 11, fontWeight: 700 });
 export const linkedCardMeta = style({ gridColumn: 2, gridRow: 2, minWidth: 0, overflowWrap: 'anywhere' });
 export const linkedCardLink = style({ display: 'grid', gridColumn: '1 / -1', gridRow: 3, gridTemplateColumns: '23px minmax(0, 1fr)', alignItems: 'center', columnGap: 8, marginTop: 12, color: '#006da0', textDecoration: 'none' });
 globalStyle(`${linkedCardLink} .anticon`, { fontSize: 17 });

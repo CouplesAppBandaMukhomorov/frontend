@@ -15,6 +15,7 @@ import { formatIdeasPrice } from '../../utils/formatIdeasPrice';
 import Footer from '../Footer';
 import IdeasFormModal from '../IdeasFormModal';
 import Photo from '../Photo';
+import { profileAvatarImage } from '../../styles/components-styles/profile.css';
 import IdeasPhotoField from '../IdeasPhotoField';
 import * as styles from '../../styles/components-styles/ideas-cards.css';
 import Header from '../Header';
@@ -53,8 +54,8 @@ function kindOf(card: IdeasCard, folder?: IdeasFolder): CardKind {
   return card.is_activity ? 'activity' : 'wish';
 }
 
-function CardPreview({ card, folder, archived, myId, originFolderId, pickEventId, pickActivity, navigationState, onEdit, onDelete, onStatus }: {
-  card: IdeasCard; folder?: IdeasFolder; archived: boolean; myId?: string; originFolderId: string; pickEventId?: string | null; pickActivity?: boolean; navigationState?: unknown;
+function CardPreview({ card, folder, archived, myId, avatarUrl, originFolderId, pickEventId, pickActivity, navigationState, onEdit, onDelete, onStatus }: {
+  card: IdeasCard; folder?: IdeasFolder; archived: boolean; myId?: string; avatarUrl?: string | null; originFolderId: string; pickEventId?: string | null; pickActivity?: boolean; navigationState?: unknown;
   onEdit: () => void; onDelete: () => void; onStatus: (status: 'planned' | 'completed') => void;
 }) {
   const { t } = useTranslation('ideas');
@@ -63,6 +64,7 @@ function CardPreview({ card, folder, archived, myId, originFolderId, pickEventId
   const [date, setDate] = useState<string>();
   const kind = kindOf(card, folder);
   const own = Boolean(myId && card.author.id === myId);
+  const authorInitial = Array.from(card.author.display_name.trim())[0]?.toLocaleUpperCase('ru-RU') || '?';
   const completed = archived || card.status === 'completed';
   const booked = kind === 'wish' && !own && card.status === 'planned' && !completed;
   const price = card.price_min ? Number(card.price_min) : NaN;
@@ -106,7 +108,7 @@ function CardPreview({ card, folder, archived, myId, originFolderId, pickEventId
     <Link className={styles.openLink} to={pickEventId ? `/calendar?editEvent=${encodeURIComponent(pickEventId)}&card=${encodeURIComponent(card.id)}` : pickActivity ? `/calendar?pickActivity=1&card=${encodeURIComponent(card.id)}` : `/ideas/${originFolderId}/${card.id}`} state={pickEventId || pickActivity ? navigationState : undefined} aria-label={t('openCard', { title: card.title })} />
     {card.photo_url && <Photo className={styles.photo} url={card.photo_url} lazy />}
     {!pickEventId && !pickActivity && items.length > 0 && <Dropdown trigger={['click']} menu={{ items }}><Button type="text" className={centerMenu ? styles.moreCenter : styles.more} icon={<MoreOutlined />} aria-label={t('cardActions', { title: card.title })} /></Dropdown>}
-    <div className={styles.author}><span className={own ? styles.avatar : styles.partnerAvatar}>{card.author.display_name?.charAt(0).toLocaleUpperCase('ru') || '?'}</span><span>{card.author.display_name}</span></div>
+    <div className={styles.author}><span className={own ? styles.avatar : styles.partnerAvatar}>{avatarUrl ? <Photo url={avatarUrl} className={profileAvatarImage} fallback={authorInitial} /> : authorInitial}</span><span>{card.author.display_name}</span></div>
     {card.priority && <div className={styles.meta}><StarFilled /> {t(`priority.${card.priority}`)}</div>}
     <h3 ref={titleRef} className={styles.title} title={card.title}>{card.title}</h3>
     {showPrice && <div className={styles.price}>{formatIdeasPrice(price, card.currency)}{card.price_max && Number(card.price_max) !== price ? ` – ${formatIdeasPrice(Number(card.price_max), card.currency)}` : ''}</div>}
@@ -270,7 +272,7 @@ export default function IdeasCards() {
         ...(['high', 'medium', 'low'] as const).map(value => ({ key: value, label: t(`priority.${value}`), onClick: () => setPriorityFilter(value) })),
       ] }}><Button type="text" className={styles.filter} icon={<FilterOutlined />} aria-label={t('filter')} /></Dropdown><Input className={styles.search} suffix={<SearchOutlined />} value={query} onChange={event => setQuery(event.target.value)} placeholder={t('searchCards', { folder: folder?.title ?? t('title') })} allowClear /></div>
       {error && <Alert type="error" showIcon message={error} closable onClose={() => setError('')} />}
-      {loading ? <div className={styles.message}><Spin /></div> : visible.length === 0 ? <p className={styles.message}>{t(query ? 'noResults' : 'noCards')}</p> : <div className={styles.grid}>{[0, 1].map(column => <div className={styles.column} key={column}>{visible.filter((_, index) => index % 2 === column).map(card => <CardPreview key={card.id} card={card} folder={folderMap.get(card.folder_id)} archived={tab === 'archive'} myId={myId} originFolderId={folderId ?? 'all'} pickEventId={pickEventId} pickActivity={pickActivity} navigationState={location.state} onEdit={() => openEdit(card)} onDelete={() => remove(card)} onStatus={status => changeStatus(card, status)} />)}</div>)}</div>}
+      {loading ? <div className={styles.message}><Spin /></div> : visible.length === 0 ? <p className={styles.message}>{t(query ? 'noResults' : 'noCards')}</p> : <div className={styles.grid}>{[0, 1].map(column => <div className={styles.column} key={column}>{visible.filter((_, index) => index % 2 === column).map(card => <CardPreview key={card.id} card={card} folder={folderMap.get(card.folder_id)} archived={tab === 'archive'} myId={myId} avatarUrl={couple?.members.find(member => member.id === card.author.id)?.avatar_url} originFolderId={folderId ?? 'all'} pickEventId={pickEventId} pickActivity={pickActivity} navigationState={location.state} onEdit={() => openEdit(card)} onDelete={() => remove(card)} onStatus={status => changeStatus(card, status)} />)}</div>)}</div>}
     </main>
     {!pickMode && couple && <Footer role={couple.my_role} displayName={couple.members.find(member => member.role === couple.my_role)?.display_name} members={couple.members} daysTogether={couple.days_together} withNavigation />}
     <IdeasFormModal title={t(editing ? 'editCard' : 'createCard')} open={formOpen} onClose={() => {

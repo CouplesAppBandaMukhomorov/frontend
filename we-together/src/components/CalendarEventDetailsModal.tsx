@@ -2,6 +2,9 @@ import { ArrowLeftOutlined, ArrowRightOutlined, BellOutlined, DeleteOutlined, Ed
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { getIdeasCard, getIdeasFolder } from '../api/ideas';
+import type { Couple } from '../api/createCloud';
+import Photo from './Photo';
+import { profileAvatarImage } from '../styles/components-styles/profile.css';
 import { Button, Dropdown, Modal } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { warningModal } from '../styles/components-styles/warning-modal.css';
@@ -11,6 +14,7 @@ import type { CalendarEvent } from './calendar-event-types';
 type Props = {
   event: CalendarEvent | null;
   currentUserId?: string;
+  members?: Couple['members'];
   open: boolean;
   onClose: () => void;
   onEdit: () => void;
@@ -23,15 +27,17 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 
 const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' });
 const timeFormatter = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-export default function CalendarEventDetailsModal({ event, currentUserId, open, onClose, onEdit, onDelete, onRespond, responding = false }: Props) {
+export default function CalendarEventDetailsModal({ event, currentUserId, members, open, onClose, onEdit, onDelete, onRespond, responding = false }: Props) {
   const { t } = useTranslation('calendar');
-  const [linkedCard, setLinkedCard] = useState<{ title: string; folder: string; folderId: string; author: string } | null>(null);
+  const [linkedCard, setLinkedCard] = useState<{ title: string; folder: string; folderId: string; author: string; authorId: string } | null>(null);
+  const authorAvatarUrl = members?.find(member => member.id === linkedCard?.authorId)?.avatar_url;
+  const authorInitial = Array.from(linkedCard?.author.trim() ?? '')[0]?.toLocaleUpperCase('ru-RU') || '?';
   useEffect(() => {
     if (!event?.cardId) { queueMicrotask(() => setLinkedCard(null)); return; }
     let active = true;
     getIdeasCard(event.cardId).then(async card => {
       const folder = await getIdeasFolder(card.folder_id);
-      if (active) setLinkedCard({ title: card.title, folder: folder.title, folderId: folder.id, author: card.author.display_name });
+      if (active) setLinkedCard({ title: card.title, folder: folder.title, folderId: folder.id, author: card.author.display_name, authorId: card.author.id });
     }).catch(() => { if (active) setLinkedCard(null); });
     return () => { active = false; };
   }, [event?.cardId]);
@@ -93,7 +99,7 @@ export default function CalendarEventDetailsModal({ event, currentUserId, open, 
         </>}
         {linkedCard && <div className={styles.linkedCard}>
           <strong className={styles.linkedCardTitle}>{linkedCard.title}</strong>
-          <span className={styles.linkedCardAvatar} aria-hidden="true">{linkedCard.author.charAt(0).toLocaleUpperCase('ru') || '?'}</span>
+          <span className={styles.linkedCardAvatar} aria-hidden="true">{authorAvatarUrl ? <Photo url={authorAvatarUrl} className={profileAvatarImage} fallback={authorInitial} /> : authorInitial}</span>
           <span className={styles.linkedCardMeta}>{linkedCard.author}, {t('details.folder')} «{linkedCard.folder}»</span>
           <Link className={styles.linkedCardLink} to={`/ideas/${linkedCard.folderId}/${event.cardId}`} onClick={onClose}><ArrowRightOutlined aria-hidden="true" /><span>{t('details.viewActivity')}</span></Link>
         </div>}

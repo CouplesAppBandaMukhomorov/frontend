@@ -82,6 +82,7 @@ const footerInitial = style({
   height: '40px',
   boxSizing: 'border-box',
   borderRadius: '50%',
+  overflow: 'hidden',
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',

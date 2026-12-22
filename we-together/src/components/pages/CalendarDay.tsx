@@ -590,6 +590,7 @@ export default function CalendarDay() {
       />
       <CalendarEventDetailsModal
         event={selectedEvent}
+        members={couple?.members}
         currentUserId={couple?.members.find(member => member.role === couple.my_role)?.id}
         responding={responding}
         open={detailOpen}
@@ -627,6 +628,7 @@ export default function CalendarDay() {
         selectedDate={selectedDate}
         formVersion={eventFormVersion}
         role={couple?.my_role}
+        members={couple?.members}
         event={editingEvent}
         initialCalendar={quickCreateDate ? 'shared' : 'mine'}
         initialTitle={linkedCardId ? linkedCardTitle : undefined}

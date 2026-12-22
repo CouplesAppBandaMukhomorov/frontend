@@ -10,6 +10,7 @@ import { createIdeasComment, deleteIdeasCard, getIdeasCard, getIdeasFolder, list
 import type { IdeasCard, IdeasComment, IdeasFolder } from '../../api/ideas';
 import { formatIdeasPrice } from '../../utils/formatIdeasPrice';
 import Photo from '../Photo';
+import { profileAvatarImage } from '../../styles/components-styles/profile.css';
 import * as styles from '../../styles/components-styles/idea-detail.css';
 
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -35,6 +36,8 @@ export default function IdeaDetail() {
   const [modal, modalContext] = Modal.useModal();
   const myId = couple?.members.find(member => member.role === couple.my_role)?.id;
   const own = Boolean(card && myId && card.author.id === myId);
+  const authorAvatarUrl = couple?.members.find(member => member.id === card?.author.id)?.avatar_url;
+  const authorInitial = Array.from(card?.author.display_name.trim() ?? '')[0]?.toLocaleUpperCase('ru-RU') || '?';
   const kind = !folder || (!folder.is_wishlist && !folder.allows_activities) || card?.is_activity == null ? 'none' : card.is_activity ? 'activity' : 'wish';
   const completed = card?.status === 'completed';
   const booked = kind === 'wish' && !own && card?.status === 'planned' && !completed;
@@ -116,7 +119,7 @@ export default function IdeaDetail() {
         <section className={styles.main}>
           {completed && <div className={styles.completed}><CheckCircleFilled /> {t('completed')}</div>}
           {card.photo_url && <Photo className={styles.photo} url={card.photo_url} />}
-          <div className={styles.author}><span className={own ? styles.avatar : styles.partnerAvatar}>{card.author.display_name?.charAt(0).toLocaleUpperCase('ru') || '?'}</span>{card.author.display_name}</div>
+          <div className={styles.author}><span className={own ? styles.avatar : styles.partnerAvatar}>{authorAvatarUrl ? <Photo url={authorAvatarUrl} className={profileAvatarImage} fallback={authorInitial} /> : authorInitial}</span>{card.author.display_name}</div>
           <h1 className={styles.title}>{card.title}</h1>
           <div className={styles.subtitle}>{kind === 'activity' ? t('activities') : kind === 'wish' ? t('wish') : t('noType')}{folder && <>, {t('folder')} «{folder.title}»</>}</div>
           {eventDate && kind === 'activity' && !completed && <div className={styles.date}><span className={styles.dateText}><CalendarOutlined className={styles.dateIcon} />{eventDate}</span><Link className={styles.calendarLink} to={`/calendar?event=${encodeURIComponent(card.event_ids[0])}`}>{t('toCalendar')}</Link></div>}

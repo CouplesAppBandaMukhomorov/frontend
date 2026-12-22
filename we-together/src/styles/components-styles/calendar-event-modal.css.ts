@@ -219,7 +219,7 @@ export const linkedActivity = style({
 });
 export const linkedActivityTitle = style({ marginLeft: 31, fontSize: 14, lineHeight: '20px', fontWeight: 700, overflowWrap: 'anywhere' });
 export const linkedActivityMeta = style({ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, lineHeight: '20px' });
-export const linkedActivityAvatar = style({ display: 'inline-grid', placeItems: 'center', flex: '0 0 23px', width: 23, height: 23, borderRadius: '50%', background: '#ea006b', color: '#fff', fontSize: 11, fontWeight: 700 });
+export const linkedActivityAvatar = style({ display: 'inline-grid', placeItems: 'center', flex: '0 0 23px', width: 23, height: 23, borderRadius: '50%', overflow: 'hidden', background: '#ea006b', color: '#fff', fontSize: 11, fontWeight: 700 });
 
 export const footer = style({
   padding: '12px 24px 20px',

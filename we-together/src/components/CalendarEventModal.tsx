@@ -4,9 +4,11 @@ import { Alert, Button, DatePicker, Input, Modal, Radio, Select, Switch, TimePic
 import dayjs, { type Dayjs } from 'dayjs';
 import 'dayjs/locale/ru';
 import { useTranslation } from 'react-i18next';
-import type { CoupleRole } from '../api/createCloud';
+import type { Couple, CoupleRole } from '../api/createCloud';
 import { getIdeasCard, getIdeasFolder } from '../api/ideas';
 import type { CalendarEvent } from './calendar-event-types';
+import Photo from './Photo';
+import { profileAvatarImage } from '../styles/components-styles/profile.css';
 import { warningModal, warningModalHandle } from '../styles/components-styles/warning-modal.css';
 import * as styles from '../styles/components-styles/calendar-event-modal.css';
 
@@ -28,6 +30,7 @@ type CalendarEventModalProps = {
   selectedDate: Date;
   formVersion: number;
   role?: CoupleRole;
+  members?: Couple['members'];
   event?: CalendarEvent | null;
   initialCalendar?: 'mine' | 'shared';
   initialTitle?: string;
@@ -41,7 +44,7 @@ type CalendarEventModalProps = {
   onClose: () => void;
 };
 
-export default function CalendarEventModal({ open, selectedDate, formVersion, role, event, initialCalendar, initialTitle, initialCardId, pickedCardId, pickedCardTitle, draft, onPickActivity, sharedOnly, onSave, onClose }: CalendarEventModalProps) {
+export default function CalendarEventModal({ open, selectedDate, formVersion, role, members, event, initialCalendar, initialTitle, initialCardId, pickedCardId, pickedCardTitle, draft, onPickActivity, sharedOnly, onSave, onClose }: CalendarEventModalProps) {
   const { t } = useTranslation('calendar');
 
   return (
@@ -57,12 +60,12 @@ export default function CalendarEventModal({ open, selectedDate, formVersion, ro
       aria-label={t(event ? 'event.editTitle' : 'event.title')}
       styles={{ mask: { backgroundColor: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(2px)', WebkitBackdropFilter: 'blur(2px)' } }}
     >
-      <EventForm key={formVersion} selectedDate={selectedDate} role={role} event={event} initialCalendar={initialCalendar} initialTitle={initialTitle} initialCardId={initialCardId} pickedCardId={pickedCardId} pickedCardTitle={pickedCardTitle} draft={draft} onPickActivity={onPickActivity} sharedOnly={sharedOnly} onSave={onSave} />
+      <EventForm key={formVersion} selectedDate={selectedDate} role={role} members={members} event={event} initialCalendar={initialCalendar} initialTitle={initialTitle} initialCardId={initialCardId} pickedCardId={pickedCardId} pickedCardTitle={pickedCardTitle} draft={draft} onPickActivity={onPickActivity} sharedOnly={sharedOnly} onSave={onSave} />
     </Modal>
   );
 }
 
-function EventForm({ selectedDate, role, event, initialCalendar, initialTitle, initialCardId, pickedCardId, pickedCardTitle, draft, onPickActivity, sharedOnly, onSave }: { selectedDate: Date; role?: CoupleRole; event?: CalendarEvent | null; initialCalendar?: 'mine' | 'shared'; initialTitle?: string; initialCardId?: string; pickedCardId?: string; pickedCardTitle?: string; draft?: EventFormDraft; onPickActivity?: (draft: EventFormDraft) => void; sharedOnly?: boolean; onSave: (event: CalendarEvent, cardId?: string) => Promise<void> }) {
+function EventForm({ selectedDate, role, members, event, initialCalendar, initialTitle, initialCardId, pickedCardId, pickedCardTitle, draft, onPickActivity, sharedOnly, onSave }: { selectedDate: Date; role?: CoupleRole; members?: Couple['members']; event?: CalendarEvent | null; initialCalendar?: 'mine' | 'shared'; initialTitle?: string; initialCardId?: string; pickedCardId?: string; pickedCardTitle?: string; draft?: EventFormDraft; onPickActivity?: (draft: EventFormDraft) => void; sharedOnly?: boolean; onSave: (event: CalendarEvent, cardId?: string) => Promise<void> }) {
   const { t } = useTranslation('calendar');
   const [name, setName] = useState(draft?.name ?? event?.title ?? initialTitle ?? '');
   const [saving, setSaving] = useState(false);
@@ -77,7 +80,9 @@ function EventForm({ selectedDate, role, event, initialCalendar, initialTitle, i
   const [description, setDescription] = useState(draft?.description ?? event?.description ?? '');
   const [linkedCardId, setLinkedCardId] = useState<string | null>(pickedCardId ?? event?.cardId ?? initialCardId ?? null);
   const [linkedCardTitle, setLinkedCardTitle] = useState(pickedCardTitle ?? (initialCardId ? initialTitle ?? '' : ''));
-  const [linkedCardMeta, setLinkedCardMeta] = useState<{ author: string; folder: string } | null>(null);
+  const [linkedCardMeta, setLinkedCardMeta] = useState<{ author: string; authorId: string; folder: string } | null>(null);
+  const authorAvatarUrl = members?.find(member => member.id === linkedCardMeta?.authorId)?.avatar_url;
+  const authorInitial = Array.from(linkedCardMeta?.author.trim() ?? '')[0]?.toLocaleUpperCase('ru-RU') || '?';
   useEffect(() => {
     if (!linkedCardId) return;
     let active = true;
@@ -85,7 +90,7 @@ function EventForm({ selectedDate, role, event, initialCalendar, initialTitle, i
       const folder = await getIdeasFolder(card.folder_id);
       if (active) {
         setLinkedCardTitle(card.title);
-        setLinkedCardMeta({ author: card.author.display_name, folder: folder.title });
+        setLinkedCardMeta({ author: card.author.display_name, authorId: card.author.id, folder: folder.title });
       }
     }).catch(() => {});
     return () => { active = false; };
@@ -198,7 +203,7 @@ function EventForm({ selectedDate, role, event, initialCalendar, initialTitle, i
           {linkedCardId ? <div className={styles.linkedActivity}>
             <strong className={styles.linkedActivityTitle}>{linkedCardTitle}</strong>
             {linkedCardMeta && <div className={styles.linkedActivityMeta}>
-              <span className={styles.linkedActivityAvatar} aria-hidden="true">{linkedCardMeta.author.charAt(0).toLocaleUpperCase('ru')}</span>
+              <span className={styles.linkedActivityAvatar} aria-hidden="true">{authorAvatarUrl ? <Photo url={authorAvatarUrl} className={profileAvatarImage} fallback={authorInitial} /> : authorInitial}</span>
               <span>{t('event.linkedActivityMeta', linkedCardMeta)}</span>
             </div>}
             <Button className={styles.activityButton} onClick={() => { setLinkedCardId(null); setLinkedCardTitle(''); setLinkedCardMeta(null); }} block>{t('event.unlinkActivity')}</Button>
