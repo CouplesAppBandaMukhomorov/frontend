@@ -39,7 +39,7 @@ test('only configured user and invitation avatar routes use authenticated reads'
   ]) assert.equal(getAvatarPath(other), null);
 });
 
-test('accepts supported formats through 5 MiB and rejects incompatible files', () => {
+test('accepts supported formats through 25 MiB and rejects incompatible files', () => {
   for (const type of ['image/jpeg', 'image/png', 'image/webp']) {
     assert.equal(getAvatarFileError(new File(['image'], 'photo', { type })), null);
   }
@@ -48,8 +48,9 @@ test('accepts supported formats through 5 MiB and rejects incompatible files', (
   assert.equal(getAvatarFileError(new File(['image'], 'photo.svg', { type: 'image/svg+xml' })), 'photoFormat');
   assert.equal(getAvatarFileError(new File(['image'], 'photo.png', { type: 'text/plain' })), 'photoFormat');
   assert.equal(getAvatarFileError(new File(['image'], 'photo')), 'photoFormat');
-  assert.equal(getAvatarFileError(new File([new Uint8Array(5 * 1024 * 1024)], 'photo.png')), null);
-  assert.equal(getAvatarFileError(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'photo.png')), 'photoTooLarge');
+  assert.equal(getAvatarFileError(new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'photo.png')), null);
+  assert.equal(getAvatarFileError(new File([new Uint8Array(25 * 1024 * 1024)], 'photo.png')), null);
+  assert.equal(getAvatarFileError(new File([new Uint8Array(25 * 1024 * 1024 + 1)], 'photo.png')), 'photoTooLarge');
 });
 
 test('uploads one multipart file, reads both private routes with refresh, and clears via PATCH', async t => {

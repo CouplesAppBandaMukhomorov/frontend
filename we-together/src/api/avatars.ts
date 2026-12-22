@@ -15,7 +15,7 @@ export function getAvatarPath(url: string): string | null {
 
 export function getAvatarFileError(file: File): 'photoFormat' | 'photoTooLarge' | null {
   if (file.type ? !photoTypes.includes(file.type) : !/\.(jpe?g|png|webp)$/i.test(file.name)) return 'photoFormat';
-  return file.size > 5 * 1024 * 1024 ? 'photoTooLarge' : null;
+  return file.size > 25 * 1024 * 1024 ? 'photoTooLarge' : null;
 }
 
 export async function uploadMyAvatar(file: File): Promise<string> {

@@ -321,7 +321,6 @@ const ProfileSettings = () => {
           <Input className={`${settingsInput} ${settingsName}`} value={name} onChange={event => setName(event.target.value)} maxLength={100} status={normalizedName ? undefined : "error"} aria-label={t("settingsPage.name")} />
         </div>
         {avatarError && <Alert type="error" showIcon message={avatarError} />}
-        <span>{t("settingsPage.photoRequirements")}</span>
         {avatarFile && <Button type="link" className={settingsAvatarAction} onClick={() => { setAvatarDraft(null); setAvatarError(""); }}>{t("settingsPage.cancelPhoto")}</Button>}
         {!avatarFile && avatarUrl && <Button type="link" className={settingsAvatarAction} onClick={() => { setAvatarUrl(null); setAvatarError(""); }}>{t("settingsPage.removeAvatar")}</Button>}
         <label className={settingsField}><span>{t("settingsPage.birthday")}</span>

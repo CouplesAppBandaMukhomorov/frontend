@@ -26,7 +26,7 @@ export function useIdeasPhotoDraft(savedUrl?: string | null) {
       setError(t('photoFormat'));
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > 25 * 1024 * 1024) {
       setError(t('photoTooLarge'));
       return;
     }
