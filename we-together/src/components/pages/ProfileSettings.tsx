@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { Alert, Button, DatePicker, Input, Modal, Spin, message } from "antd";
+import { Alert, Button, ConfigProvider, DatePicker, Input, Modal, Spin, Upload, message } from "antd";
 import { CalendarOutlined, EditOutlined, GoogleOutlined, LinkOutlined, LogoutOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
+import { avatarAccept, getAvatarFileError, uploadMyAvatar } from "../../api/avatars";
 import { ApiError, getCloudError } from "../../api/client";
 import { getMyCouple } from "../../api/createCloud";
 import type { Couple } from "../../api/createCloud";
@@ -21,12 +22,13 @@ import { questionnaireSaveBar, questionnaireSaveBarInvitee, questionnaireSaveBut
 import {
   settingsActions, settingsAvatarButton, settingsAvatarEdit, settingsAvatarImage,
   settingsAvatarRow, settingsContent, settingsDivider, settingsField, settingsInput,
-  settingsName, settingsTitle,
+  settingsName, settingsTitle, settingsAvatarAction,
 } from "../../styles/components-styles/settings.css";
 import Background from "../Background";
 import CardLink from "../CardLink";
 import Footer from "../Footer";
 import Header from "../Header";
+import Photo from "../Photo";
 import WarningModal from "../WarningModal";
 import unsavedQuestionnaireImage from "../../assets/unsaved-questionnaire.svg";
 
@@ -51,10 +53,10 @@ const ProfileSettings = () => {
   const [emailError, setEmailError] = useState("");
   const [birthday, setBirthday] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarDraft, setAvatarDraft] = useState<{ file: File; preview: string } | null>(null);
+  const avatarFile = avatarDraft?.file;
+  const avatarPreview = avatarDraft?.preview;
   const [avatarError, setAvatarError] = useState("");
-  const avatarInput = useRef<HTMLInputElement>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -76,11 +78,8 @@ const ProfileSettings = () => {
   const [messageApi, messageContext] = message.useMessage();
 
   useEffect(() => {
-    if (!avatarFile) { setAvatarPreview(null); return; }
-    const preview = URL.createObjectURL(avatarFile);
-    setAvatarPreview(preview);
-    return () => URL.revokeObjectURL(preview);
-  }, [avatarFile]);
+    if (avatarPreview) return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
 
   useEffect(() => {
     let active = true;
@@ -138,8 +137,10 @@ const ProfileSettings = () => {
   const normalizedName = name.trim();
   const normalizedEmail = email.trim().toLowerCase();
   const emailDirty = !!profile && normalizedEmail !== profile.email.toLowerCase();
-  const profileDirty = !!profile && (normalizedName !== profile.display_name || emailDirty || birthday !== (profile.birthday ?? null) || avatarUrl !== profile.avatar_url);
+  const profileDirty = !!profile && (normalizedName !== profile.display_name || emailDirty || birthday !== (profile.birthday ?? null) || (!avatarFile && avatarUrl !== profile.avatar_url));
   const passwordDirty = Boolean(currentPassword || newPassword);
+  const avatarSource = avatarPreview || avatarUrl;
+  const avatarInitial = Array.from(name.trim())[0]?.toLocaleUpperCase("ru-RU") || "?";
 
   const leaveSettings = () => navigateBack(navigate, "/profile", navigationState);
   const handleBack = () => {
@@ -149,7 +150,7 @@ const ProfileSettings = () => {
   };
 
   const save = async () => {
-    if (!profile || saving || (!profileDirty && !passwordDirty)) return;
+    if (!profile || saving || (!profileDirty && !passwordDirty && !avatarFile)) return;
     if (!normalizedName) { setProfileError(t("settingsPage.nameRequired")); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) { setEmailError(t("settingsPage.invalidEmail")); return; }
     if (passwordDirty) {
@@ -160,12 +161,14 @@ const ProfileSettings = () => {
     if (normalizedName !== profile.display_name) changes.display_name = normalizedName;
     if (emailDirty) changes.email = normalizedEmail;
     if (birthday !== (profile.birthday ?? null)) changes.birthday = birthday;
-    if (avatarUrl !== profile.avatar_url) changes.avatar_url = avatarUrl;
+    if (!avatarFile && avatarUrl !== profile.avatar_url) changes.avatar_url = avatarUrl;
     setSaving(true);
     setProfileError("");
     setEmailError("");
     setPasswordError("");
+    setAvatarError("");
     let profileSaved = false;
+    let stage: "profile" | "avatar" | "password" = "profile";
     try {
       if (profileDirty) {
         const updated = await updateMyProfile(changes);
@@ -177,15 +180,29 @@ const ProfileSettings = () => {
         rememberRegisteredUser(updated.email, updated.display_name);
         profileSaved = true;
       }
+      if (avatarFile) {
+        stage = "avatar";
+        const uploadedUrl = await uploadMyAvatar(avatarFile);
+        setProfile(current => current ? { ...current, avatar_url: uploadedUrl } : current);
+        setAvatarUrl(uploadedUrl);
+        setAvatarDraft(null);
+        profileSaved = true;
+      }
       if (passwordDirty) {
+        stage = "password";
         await changeMyPassword(currentPassword, newPassword);
         setCurrentPassword("");
         setNewPassword("");
       }
-      messageApi.success(t(avatarFile ? "settingsPage.otherChangesSaved" : "settingsPage.saved"));
+      messageApi.success(t("settingsPage.saved"));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) setUnauthorized(true);
-      else if (passwordDirty && (profileSaved || !profileDirty)) {
+      else if (stage === "avatar") {
+        const code = error instanceof ApiError ? error.code : undefined;
+        setAvatarError(t(error instanceof ApiError && error.status === 413 ? "settingsPage.photoTooLarge"
+          : code === "avatar_invalid" ? "settingsPage.invalidPhoto" : "settingsPage.photoUploadFailed"));
+        if (profileSaved) messageApi.info(t("settingsPage.profileSavedAvatarFailed"));
+      } else if (stage === "password") {
         setPasswordError(error instanceof ApiError && error.code === "invalid_current_password"
           ? t("settingsPage.invalidCurrentPassword")
           : getCloudError(error));
@@ -274,12 +291,14 @@ const ProfileSettings = () => {
     } finally { setCalendarSaving(false); }
   };
 
-  const chooseAvatar = (file?: File) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) { setAvatarError(t("settingsPage.invalidPhoto")); return; }
+  const chooseAvatar = (file: File) => {
+    if (saving) return;
+    const error = getAvatarFileError(file);
+    if (error) { setAvatarError(t(`settingsPage.${error}`)); return; }
     setAvatarError("");
     setProfileError("");
-    setAvatarFile(file);
+    setAvatarUrl(profile?.avatar_url ?? null);
+    setAvatarDraft({ file, preview: URL.createObjectURL(file) });
   };
 
   return <div className={page}>
@@ -291,18 +310,20 @@ const ProfileSettings = () => {
       {profileLoading && <Spin aria-label={t("settingsPage.loading")} />}
       {profileError && <Alert type="error" showIcon message={profileError} />}
       {!profileLoading && !profile && <Button onClick={() => { setProfileLoading(true); setRetry(value => value + 1); }}>{t("retry")}</Button>}
-      {profile && <>
+      {profile && <ConfigProvider componentDisabled={saving}>
         <div className={settingsAvatarRow}>
-          <input ref={avatarInput} type="file" accept="image/*" style={{ display: "none" }} onChange={event => { chooseAvatar(event.target.files?.[0]); event.target.value = ""; }} tabIndex={-1} />
-          <button type="button" className={settingsAvatarButton} aria-label={t("settingsPage.editAvatar")} onClick={() => avatarInput.current?.click()}>
-            {avatarPreview || avatarUrl ? <img className={settingsAvatarImage} src={avatarPreview || avatarUrl || ""} alt="" /> : Array.from(name.trim())[0]?.toLocaleUpperCase("ru-RU") || "?"}
-            <span className={settingsAvatarEdit}><EditOutlined /></span>
-          </button>
+          <Upload accept={avatarAccept} showUploadList={false} beforeUpload={file => { chooseAvatar(file); return Upload.LIST_IGNORE; }}>
+            <Button type="text" className={settingsAvatarButton} aria-label={t("settingsPage.editAvatar")}>
+              {avatarSource ? <Photo className={settingsAvatarImage} url={avatarSource} fallback={avatarInitial} /> : avatarInitial}
+              <span className={settingsAvatarEdit}><EditOutlined /></span>
+            </Button>
+          </Upload>
           <Input className={`${settingsInput} ${settingsName}`} value={name} onChange={event => setName(event.target.value)} maxLength={100} status={normalizedName ? undefined : "error"} aria-label={t("settingsPage.name")} />
         </div>
         {avatarError && <Alert type="error" showIcon message={avatarError} />}
-        {avatarFile && <Alert type="info" showIcon message={t("settingsPage.photoUploadUnavailable")} action={<Button size="small" onClick={() => setAvatarFile(null)}>{t("settingsPage.cancel")}</Button>} />}
-        {!avatarFile && avatarUrl && <Button type="link" onClick={() => setAvatarUrl(null)} style={{ alignSelf: "flex-start", padding: 0 }}>{t("settingsPage.removeAvatar")}</Button>}
+        <span>{t("settingsPage.photoRequirements")}</span>
+        {avatarFile && <Button type="link" className={settingsAvatarAction} onClick={() => { setAvatarDraft(null); setAvatarError(""); }}>{t("settingsPage.cancelPhoto")}</Button>}
+        {!avatarFile && avatarUrl && <Button type="link" className={settingsAvatarAction} onClick={() => { setAvatarUrl(null); setAvatarError(""); }}>{t("settingsPage.removeAvatar")}</Button>}
         <label className={settingsField}><span>{t("settingsPage.birthday")}</span>
           <DatePicker className={settingsInput} value={birthday ? dayjs(birthday) : null} onChange={date => setBirthday(date?.format("YYYY-MM-DD") ?? null)} format="DD.MM.YYYY" inputReadOnly={false} disabledDate={date => date.isAfter(dayjs(), "day")} allowClear placeholder={t("settingsPage.birthdayPlaceholder")} />
         </label>
@@ -315,16 +336,16 @@ const ProfileSettings = () => {
         <div className={settingsDivider} />
         {googleError && <><Alert type="error" showIcon message={googleError} /><Button onClick={() => { setGoogleError(""); setRetry(value => value + 1); }}>{t("retry")}</Button></>}
         <div className={settingsActions}>
-          <CardLink leftIcon={<GoogleOutlined />} menuTitle={googleConnected ? t("settingsPage.googleConnected") : t("settingsPage.googleConnect")} menuDescription={googleConnected ? t("settingsPage.googleConnectedDescription") : t("settingsPage.googleDescription")} color="#7B0038" onClick={googleConnected ? confirmDisconnect : connectGoogle} disabled={googleLoading || googleConnected === null} />
-          {googleConnected && couple && <CardLink leftIcon={<CalendarOutlined />} menuTitle={t("settingsPage.chooseCalendar")} menuDescription={linkedCalendarName || t("settingsPage.chooseCalendarDescription")} color="#7B0038" onClick={openCalendars} />}
-          {couple && <CardLink leftIcon={<LinkOutlined />} menuTitle={t("settingsPage.invitationTitle")} menuDescription={t("settingsPage.invitationDescription")} color="#7B0038" onClick={createLink} disabled={invitationLoading} />}
+          <CardLink leftIcon={<GoogleOutlined />} menuTitle={googleConnected ? t("settingsPage.googleConnected") : t("settingsPage.googleConnect")} menuDescription={googleConnected ? t("settingsPage.googleConnectedDescription") : t("settingsPage.googleDescription")} color="#7B0038" onClick={googleConnected ? confirmDisconnect : connectGoogle} disabled={saving || googleLoading || googleConnected === null} />
+          {googleConnected && couple && <CardLink leftIcon={<CalendarOutlined />} menuTitle={t("settingsPage.chooseCalendar")} menuDescription={linkedCalendarName || t("settingsPage.chooseCalendarDescription")} color="#7B0038" onClick={openCalendars} disabled={saving} />}
+          {couple && <CardLink leftIcon={<LinkOutlined />} menuTitle={t("settingsPage.invitationTitle")} menuDescription={t("settingsPage.invitationDescription")} color="#7B0038" onClick={createLink} disabled={saving || invitationLoading} />}
           {couple && <CardLink leftIcon={<LogoutOutlined />} menuTitle={t("settingsPage.leaveTitle")} menuDescription={t("settingsPage.leaveUnavailable")} color="#FF4D4F" onClick={() => {}} disabled />}
         </div>
-      </>}
+      </ConfigProvider>}
       {coupleState.status === "error" && <><Alert type="error" showIcon message={coupleState.message} /><Button onClick={() => setRetry(value => value + 1)}>{t("retry")}</Button></>}
     </main>
     {profile && <div className={couple?.my_role === "invitee" ? questionnaireSaveBarInvitee : questionnaireSaveBar} data-message-clearance="save-bar">
-      <button type="button" className={questionnaireSaveButton} disabled={saving} onClick={save}>{saving ? t("settingsPage.saving") : t("settingsPage.save")}</button>
+      <Button type="text" className={questionnaireSaveButton} disabled={saving} onClick={save}>{saving ? t("settingsPage.saving") : t("settingsPage.save")}</Button>
     </div>}
     {couple !== undefined && <Footer role={couple?.my_role} displayName={displayName} members={couple?.members} daysTogether={couple?.days_together} withNavigation={Boolean(couple)} />}
     <WarningModal

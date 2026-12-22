@@ -37,11 +37,16 @@ export const settingsAvatarButton = style({
   color: '#fff',
   fontSize: 28,
   fontWeight: 700,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': { outline: '2px solid #EA006B', outlineOffset: 4 },
   },
 });
+
+export const settingsAvatarAction = style({ alignSelf: 'flex-start', padding: 0 });
 
 export const settingsAvatarImage = style({
   width: '100%',

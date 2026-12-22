@@ -16,6 +16,8 @@ import { page } from "../../styles/components-styles/background.css";
 import Background from "../Background";
 import Footer from "../Footer";
 import Header from "../Header";
+import Photo from "../Photo";
+import { profileAvatar, profileAvatarImage } from "../../styles/components-styles/profile.css";
 
 function parseCode(value: string): string | null {
   const trimmed = value.trim();
@@ -113,6 +115,8 @@ const LinkCloud = () => {
     }
   };
 
+  const inviterInitial = Array.from(preview?.inviter.display_name.trim() ?? "")[0]?.toLocaleUpperCase("ru-RU") || "?";
+
   return (
     <div className={page}>
       <Background page={joinedRole ?? "invitee"} />
@@ -145,6 +149,9 @@ const LinkCloud = () => {
         {preview && !loading && (
           <Flex vertical align="center" gap={12}>
             <Text strong>{preview.couple_title || t("join.untitled")}</Text>
+            <span className={profileAvatar} aria-hidden="true">
+              {preview.inviter.avatar_url ? <Photo url={preview.inviter.avatar_url} className={profileAvatarImage} fallback={inviterInitial} /> : inviterInitial}
+            </span>
             <Text>{t("join.invitedBy", { name: preview.inviter.display_name })}</Text>
             <Button className={filledButton} onClick={handleAccept} color="primary" variant="filled" size="large" shape="round">{t("join.accept")}</Button>
           </Flex>

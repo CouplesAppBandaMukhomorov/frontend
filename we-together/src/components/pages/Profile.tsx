@@ -190,7 +190,7 @@ const Profile = () => {
         {partner && (
           <>
             <Divider className={profileDivider} variant="dotted" size="small" />
-            <ProfileHeader name={partner.display_name} role={partner.role} />
+            <ProfileHeader name={partner.display_name} role={partner.role} avatarUrl={partner.avatar_url} />
             <ProfileDetails email={partner.email?.trim() || t("emailUnavailable")} birthDate={partner.birthday ?? partner.birth_date} partner />
             <CardLink leftIcon={<ProfileOutlined style={{color: '#7B0038'}} />} menuTitle={t("questionnaire.partner")} menuDescription={t("questionnaire.partnerPlaceholder")} color="#7B0038" onClick={handleClickPartnerQuestions}/>
           </>

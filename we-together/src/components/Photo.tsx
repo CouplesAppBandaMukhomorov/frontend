@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { getIdeasPhoto, getIdeasPhotoPath } from '../api/ideas';
+import { getIdeasPhotoPath } from '../api/ideas';
+import { getAvatarPath } from '../api/avatars';
+import { apiRequestBlob } from '../api/client';
 
-type IdeasPhotoProps = {
+type PhotoProps = {
   url: string;
   className?: string;
   lazy?: boolean;
   fallback?: ReactNode;
 };
 
-export default function IdeasPhoto(props: IdeasPhotoProps) {
-  return <Photo key={props.url} {...props} />;
+export default function Photo(props: PhotoProps) {
+  return <PhotoContent key={props.url} {...props} />;
 }
 
-function Photo({ url, className, lazy, fallback = null }: IdeasPhotoProps) {
-  const path = getIdeasPhotoPath(url);
+function PhotoContent({ url, className, lazy, fallback = null }: PhotoProps) {
+  const path = getIdeasPhotoPath(url) ?? getAvatarPath(url);
   const [src, setSrc] = useState(path ? undefined : url);
   const [failed, setFailed] = useState(false);
   const placeholder = useRef<HTMLSpanElement>(null);
@@ -26,7 +28,7 @@ function Photo({ url, className, lazy, fallback = null }: IdeasPhotoProps) {
     let objectUrl: string | undefined;
     const load = async () => {
       try {
-        const blob = await getIdeasPhoto(path, controller.signal);
+        const blob = await apiRequestBlob(path, controller.signal);
         if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob);
         setSrc(objectUrl);

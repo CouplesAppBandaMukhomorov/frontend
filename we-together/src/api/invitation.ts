@@ -6,7 +6,7 @@ export interface Invitation {
   expires_at: string;
   status: string;
   couple_id: string;
-  inviter: { id: string; display_name: string };
+  inviter: { avatar_url?: string | null; id: string; display_name: string };
 }
 
 export interface InvitationPreview extends Invitation {

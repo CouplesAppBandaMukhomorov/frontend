@@ -14,7 +14,7 @@ import { useIdeasPhotoDraft } from '../../hooks/useIdeasPhotoDraft';
 import { formatIdeasPrice } from '../../utils/formatIdeasPrice';
 import Footer from '../Footer';
 import IdeasFormModal from '../IdeasFormModal';
-import IdeasPhoto from '../IdeasPhoto';
+import Photo from '../Photo';
 import IdeasPhotoField from '../IdeasPhotoField';
 import * as styles from '../../styles/components-styles/ideas-cards.css';
 import Header from '../Header';
@@ -104,7 +104,7 @@ function CardPreview({ card, folder, archived, myId, originFolderId, pickEventId
 
   return <article className={styles.card}>
     <Link className={styles.openLink} to={pickEventId ? `/calendar?editEvent=${encodeURIComponent(pickEventId)}&card=${encodeURIComponent(card.id)}` : pickActivity ? `/calendar?pickActivity=1&card=${encodeURIComponent(card.id)}` : `/ideas/${originFolderId}/${card.id}`} state={pickEventId || pickActivity ? navigationState : undefined} aria-label={t('openCard', { title: card.title })} />
-    {card.photo_url && <IdeasPhoto className={styles.photo} url={card.photo_url} lazy />}
+    {card.photo_url && <Photo className={styles.photo} url={card.photo_url} lazy />}
     {!pickEventId && !pickActivity && items.length > 0 && <Dropdown trigger={['click']} menu={{ items }}><Button type="text" className={centerMenu ? styles.moreCenter : styles.more} icon={<MoreOutlined />} aria-label={t('cardActions', { title: card.title })} /></Dropdown>}
     <div className={styles.author}><span className={own ? styles.avatar : styles.partnerAvatar}>{card.author.display_name?.charAt(0).toLocaleUpperCase('ru') || '?'}</span><span>{card.author.display_name}</span></div>
     {card.priority && <div className={styles.meta}><StarFilled /> {t(`priority.${card.priority}`)}</div>}

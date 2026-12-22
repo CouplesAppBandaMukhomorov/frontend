@@ -9,7 +9,7 @@ import type { IdeasCard, IdeasFolder, IdeasFolderInput } from '../../api/ideas';
 import { useIdeasPhotoDraft } from '../../hooks/useIdeasPhotoDraft';
 import Footer from '../Footer';
 import IdeasFormModal from '../IdeasFormModal';
-import IdeasPhoto from '../IdeasPhoto';
+import Photo from '../Photo';
 import IdeasPhotoField from '../IdeasPhotoField';
 import * as styles from '../../styles/components-styles/ideas.css';
 import Header from '../Header';
@@ -136,7 +136,7 @@ export default function Ideas({ couple }: { couple: Couple }) {
             const canEdit = !folder.owner_id || folder.owner_id === myId;
             return <div className={styles.row} key={folder.id}>
               <Link to={`/ideas/${folder.id}${pickMode ? `?${pickQuery}` : ''}`} state={pickMode ? location.state : undefined} className={styles.folderLink}>
-                <span className={styles.categoryIcon}>{folder.photo_url ? <IdeasPhoto url={folder.photo_url} className={styles.cover} fallback={<Icon />} lazy /> : <Icon />}</span>
+                <span className={styles.categoryIcon}>{folder.photo_url ? <Photo url={folder.photo_url} className={styles.cover} fallback={<Icon />} lazy /> : <Icon />}</span>
                 <span className={styles.categoryName}>{folder.title}{folder.is_private && <LockOutlined className={styles.lock} aria-label={t('private')} />}</span>
               </Link>
               {!pickMode && canEdit && <Dropdown trigger={['click']} menu={{ items: [

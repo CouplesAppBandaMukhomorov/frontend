@@ -3,7 +3,7 @@ import { Button, Upload } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ideasPhotoAccept } from '../hooks/useIdeasPhotoDraft';
 import * as styles from '../styles/components-styles/ideas-photo-field.css';
-import IdeasPhoto from './IdeasPhoto';
+import Photo from './Photo';
 
 type IdeasPhotoFieldProps = {
   url?: string | null;
@@ -20,7 +20,7 @@ export default function IdeasPhotoField({ url, disabled, select, remove }: Ideas
       return Upload.LIST_IGNORE;
     }}>
       <Button type="text" className={styles.placeholder} aria-label={t('choosePhoto')} disabled={disabled}>
-        {url ? <IdeasPhoto url={url} fallback={<PlusOutlined />} /> : <PlusOutlined />}
+        {url ? <Photo url={url} fallback={<PlusOutlined />} /> : <PlusOutlined />}
       </Button>
     </Upload>
     {url && <Button type="text" size="small" className={styles.remove} icon={<CloseOutlined />} aria-label={t('removePhoto')} disabled={disabled} onClick={remove} />}

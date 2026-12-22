@@ -77,7 +77,7 @@ export interface Couple {
   timezone: string;
   days_together: number | null;
   my_role: CoupleRole;
-  members: { id: string; display_name: string; role: CoupleRole; email?: string | null; birthday?: string | null; birth_date?: string | null; questionnaire?: SelfQuestionnaire | null; couple_questionnaire?: CoupleQuestionnairePayload | CoupleQuestionnaire | null }[];
+  members: { avatar_url?: string | null; id: string; display_name: string; role: CoupleRole; email?: string | null; birthday?: string | null; birth_date?: string | null; questionnaire?: SelfQuestionnaire | null; couple_questionnaire?: CoupleQuestionnairePayload | CoupleQuestionnaire | null }[];
   questionnaire?: SharedQuestionnaire | null;
 }
 

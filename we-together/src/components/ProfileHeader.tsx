@@ -1,4 +1,6 @@
 import { SettingOutlined } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
+import Photo from "./Photo";
 import { Link } from "react-router";
 import type { CoupleRole } from "../api/createCloud";
 import type { CoupleNavigationState } from "../state/coupleNavigation";
@@ -21,12 +23,13 @@ type ProfileHeaderProps = {
 };
 
 const ProfileHeader = ({ name, role, settingsState, showSettings = false, avatarUrl }: ProfileHeaderProps) => {
+  const { t } = useTranslation("profile");
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase("ru-RU") || "?";
 
   return (
     <div className={profileHeader}>
       <span className={role === "invitee" ? profileAvatarInvitee : profileAvatar} aria-hidden="true">
-        {avatarUrl ? <img src={avatarUrl} alt="" className={profileAvatarImage} /> : initial}
+        {avatarUrl ? <Photo url={avatarUrl} className={profileAvatarImage} fallback={initial} /> : initial}
       </span>
       <span className={profileName}>{name}</span>
       {showSettings && (
@@ -34,7 +37,7 @@ const ProfileHeader = ({ name, role, settingsState, showSettings = false, avatar
           to="/profile/settings"
           state={settingsState}
           className={role === "invitee" ? profileSettingsLinkInvitee : profileSettingsLink}
-          aria-label="Настройки профиля"
+          aria-label={t("settings")}
         >
           <SettingOutlined />
         </Link>
