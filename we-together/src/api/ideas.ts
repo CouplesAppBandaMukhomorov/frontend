@@ -1,4 +1,28 @@
-﻿import { apiRequest } from './client';
+﻿import { API_URL, ApiError, apiRequest, apiRequestBlob } from './client';
+
+const photosPath = '/couple/wishlists/photos';
+const photosPrefix = new URL(`${API_URL}${photosPath}/`).href;
+const photoIdPattern = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
+
+export function getIdeasPhotoPath(url: string): string | null {
+  if (!url.startsWith(photosPrefix)) return null;
+  const id = url.slice(photosPrefix.length);
+  return photoIdPattern.test(id) ? `${photosPath}/${id}` : null;
+}
+
+export async function uploadIdeasPhoto(file: File): Promise<string> {
+  const form = new FormData();
+  form.append('file', file);
+  const result = await apiRequest<{ photo_url: string }>(photosPath, { method: 'POST', body: form });
+  if (typeof result?.photo_url !== 'string' || !getIdeasPhotoPath(result.photo_url)) {
+    throw new ApiError(201, 'invalid_response');
+  }
+  return result.photo_url;
+}
+
+export function getIdeasPhoto(path: string, signal: AbortSignal): Promise<Blob> {
+  return apiRequestBlob(path, signal);
+}
 
 export interface IdeasFolder {
   id: string;
@@ -13,6 +37,7 @@ export interface IdeasFolder {
 
 export interface IdeasFolderInput {
   title: string;
+  photo_url?: string | null;
   is_private: boolean;
   is_wishlist: boolean;
   allows_activities: boolean;
@@ -68,7 +93,7 @@ export interface IdeasCardInput {
   title: string;
   description?: string;
   link_url?: string;
-  photo_url?: string;
+  photo_url?: string | null;
   price_min?: string;
   currency?: IdeasCardCurrency;
   priority?: IdeasPriority;

@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarOutlined, CheckCircleFilled, CloseOutlined, FilterOutlined, GiftOutlined, InfoCircleOutlined, MoreOutlined, PlusOutlined, SearchOutlined, StarFilled } from '@ant-design/icons';
-import { Alert, Button, Divider, Dropdown, Input, Modal, Radio, Select, Spin, Tooltip, Upload } from 'antd';
+import { CalendarOutlined, CheckCircleFilled, FilterOutlined, GiftOutlined, InfoCircleOutlined, MoreOutlined, PlusOutlined, SearchOutlined, StarFilled } from '@ant-design/icons';
+import { Alert, Button, Divider, Dropdown, Input, Modal, Radio, Select, Spin, Tooltip } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getMyCouple } from '../../api/createCloud';
@@ -10,9 +10,12 @@ import type { CalendarApiEvent } from '../../api/calendar';
 import { ApiError } from '../../api/client';
 import { createIdeasCard, deleteIdeasCard, getIdeasFolder, listIdeasCards, listIdeasFolders, updateIdeasCard } from '../../api/ideas';
 import type { IdeasCard, IdeasCardCurrency, IdeasCardInput, IdeasFolder, IdeasPriority } from '../../api/ideas';
+import { useIdeasPhotoDraft } from '../../hooks/useIdeasPhotoDraft';
 import { formatIdeasPrice } from '../../utils/formatIdeasPrice';
 import Footer from '../Footer';
 import IdeasFormModal from '../IdeasFormModal';
+import IdeasPhoto from '../IdeasPhoto';
+import IdeasPhotoField from '../IdeasPhotoField';
 import * as styles from '../../styles/components-styles/ideas-cards.css';
 import Header from '../Header';
 
@@ -101,7 +104,7 @@ function CardPreview({ card, folder, archived, myId, originFolderId, pickEventId
 
   return <article className={styles.card}>
     <Link className={styles.openLink} to={pickEventId ? `/calendar?editEvent=${encodeURIComponent(pickEventId)}&card=${encodeURIComponent(card.id)}` : pickActivity ? `/calendar?pickActivity=1&card=${encodeURIComponent(card.id)}` : `/ideas/${originFolderId}/${card.id}`} state={pickEventId || pickActivity ? navigationState : undefined} aria-label={t('openCard', { title: card.title })} />
-    {card.photo_url && <img className={styles.photo} src={card.photo_url} alt="" loading="lazy" />}
+    {card.photo_url && <IdeasPhoto className={styles.photo} url={card.photo_url} lazy />}
     {!pickEventId && !pickActivity && items.length > 0 && <Dropdown trigger={['click']} menu={{ items }}><Button type="text" className={centerMenu ? styles.moreCenter : styles.more} icon={<MoreOutlined />} aria-label={t('cardActions', { title: card.title })} /></Dropdown>}
     <div className={styles.author}><span className={own ? styles.avatar : styles.partnerAvatar}>{card.author.display_name?.charAt(0).toLocaleUpperCase('ru') || '?'}</span><span>{card.author.display_name}</span></div>
     {card.priority && <div className={styles.meta}><StarFilled /> {t(`priority.${card.priority}`)}</div>}
@@ -139,12 +142,9 @@ export default function IdeasCards() {
   const [selectedFolder, setSelectedFolder] = useState<string>();
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<CardKind>('activity');
-  const [photo, setPhoto] = useState('');
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState('');
-  const photoObjectUrl = useRef<string | null>(null);
+  const photo = useIdeasPhotoDraft(editing?.photo_url);
+  const resetPhoto = photo.reset;
   const [link, setLink] = useState('');
-  const [photoError, setPhotoError] = useState('');
   const [linkError, setLinkError] = useState('');
   const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState<IdeasCardCurrency>('RUB');
@@ -154,9 +154,6 @@ export default function IdeasCards() {
   const [modal, modalContext] = Modal.useModal();
   const myId = couple?.members.find(member => member.role === couple.my_role)?.id;
 
-  useEffect(() => () => {
-    if (photoObjectUrl.current) URL.revokeObjectURL(photoObjectUrl.current);
-  }, []);
   useEffect(() => {
     const eventId = editing?.event_ids?.[0];
     if (!eventId) { queueMicrotask(() => setLinkedEvent(null)); return; }
@@ -164,13 +161,6 @@ export default function IdeasCards() {
     getCalendarEvent(eventId).then(event => { if (active) setLinkedEvent(event); }).catch(() => { if (active) setLinkedEvent(null); });
     return () => { active = false; };
   }, [editing?.event_ids]);
-
-  const clearSelectedPhoto = () => {
-    if (photoObjectUrl.current) URL.revokeObjectURL(photoObjectUrl.current);
-    photoObjectUrl.current = null;
-    setPhotoFile(null);
-    setPhotoPreview('');
-  };
 
   useEffect(() => {
     if (!folderId) return;
@@ -181,48 +171,48 @@ export default function IdeasCards() {
       const cardToEdit = nextActive.concat(nextArchive).find(item => item.id === editCardId);
       const selfId = nextCouple.members.find(member => member.role === nextCouple.my_role)?.id;
       if (cardToEdit && cardToEdit.author.id === selfId) {
+        resetPhoto();
         setEditing(cardToEdit); setSelectedFolder(cardToEdit.folder_id); setTitle(cardToEdit.title);
-        setPhoto(cardToEdit.photo_url ?? ''); setLink(cardToEdit.link_url ?? ''); setPrice(cardToEdit.price_min ?? ''); setCurrency(cardToEdit.currency);
+        setLink(cardToEdit.link_url ?? ''); setPrice(cardToEdit.price_min ?? ''); setCurrency(cardToEdit.currency);
         setPriority(cardToEdit.priority ?? undefined); setDescription(cardToEdit.description ?? '');
         const cardFolder = nextFolders.find(item => item.id === cardToEdit.folder_id);
         setKind(kindOf(cardToEdit, cardFolder)); setFormOpen(true);
       }
     }).catch(() => { if (active) setError(t('cardsLoadError')); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [folderId, isAll, t, editCardId]);
+  }, [folderId, isAll, t, editCardId, resetPhoto]);
 
   const cards = tab === 'archive' ? archiveCards : activeCards;
   const visible = cards.filter(card => card.title.toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')) && (!priorityFilter || card.priority === priorityFilter) && (!pickMode || (card.is_activity && card.status === 'active' && folders.some(folder => folder.id === card.folder_id && folder.allows_activities && !folder.is_wishlist))));
   const folderMap = useMemo(() => new Map(folders.map(item => [item.id, item])), [folders]);
-  const canSave = Boolean(title.trim() && selectedFolder) && !saving && !photoFile;
+  const canSave = Boolean(title.trim() && selectedFolder) && !saving;
   const selectedFolderDetails = selectedFolder ? folderMap.get(selectedFolder) : undefined;
   const linkedStart = linkedEvent ? new Date(linkedEvent.start.date ? `${linkedEvent.start.date}T12:00:00` : linkedEvent.start.date_time ?? '') : null;
   const linkedEnd = linkedEvent ? new Date(linkedEvent.end.date ? `${linkedEvent.end.date}T12:00:00` : linkedEvent.end.date_time ?? '') : null;
   const canLinkCalendar = canSave && kind === 'activity' && Boolean(selectedFolderDetails?.allows_activities && !selectedFolderDetails.is_wishlist) && (!editing || editing.status === 'active');
   const openCreate = () => {
-    clearSelectedPhoto();
+    resetPhoto();
     setUnlinkPending(false);
-    setEditing(null); setSelectedFolder(isAll ? undefined : folderId); setTitle(''); setPhoto(''); setLink(''); setPhotoError(''); setLinkError(''); setPrice(''); setCurrency('RUB'); setPriority(undefined); setDescription('');
+    setEditing(null); setSelectedFolder(isAll ? undefined : folderId); setTitle(''); setLink(''); setLinkError(''); setPrice(''); setCurrency('RUB'); setPriority(undefined); setDescription('');
     setKind(folder?.is_wishlist ? 'wish' : folder?.allows_activities ? 'activity' : 'none'); setFormOpen(true);
   };
   const openEdit = (card: IdeasCard) => {
     if (card.author.id !== myId) return;
-    clearSelectedPhoto();
+    resetPhoto();
     setUnlinkPending(false);
-    setEditing(card); setSelectedFolder(card.folder_id); setTitle(card.title); setPhoto(card.photo_url ?? ''); setLink(card.link_url ?? ''); setPhotoError(''); setLinkError(''); setPrice(card.price_min ?? ''); setCurrency(card.currency); setPriority(card.priority ?? undefined); setDescription(card.description ?? ''); setKind(kindOf(card, folderMap.get(card.folder_id))); setFormOpen(true);
+    setEditing(card); setSelectedFolder(card.folder_id); setTitle(card.title); setLink(card.link_url ?? ''); setLinkError(''); setPrice(card.price_min ?? ''); setCurrency(card.currency); setPriority(card.priority ?? undefined); setDescription(card.description ?? ''); setKind(kindOf(card, folderMap.get(card.folder_id))); setFormOpen(true);
   };
   const save = async (openCalendar = false) => {
     if (!canSave || !selectedFolder || (editing && editing.author.id !== myId) || (openCalendar && !canLinkCalendar)) return;
     const normalizedLink = normalizeExternalUrl(link);
-    const normalizedPhoto = normalizeExternalUrl(photo);
     setLinkError(normalizedLink === null ? t('invalidIdeaLink') : '');
-    setPhotoError(normalizedPhoto === null ? t('invalidPhotoUrl') : '');
-    if (normalizedLink === null || normalizedPhoto === null) return;
+    if (normalizedLink === null) return;
     if (normalizedLink) setLink(normalizedLink);
-    if (normalizedPhoto) setPhoto(normalizedPhoto);
-    const input: IdeasCardInput = { folder_id: selectedFolder, title: title.trim(), currency, is_activity: kind === 'none' ? null : kind === 'activity', ...(description.trim() ? { description: description.trim() } : {}), ...(normalizedLink ? { link_url: normalizedLink } : {}), ...(normalizedPhoto ? { photo_url: normalizedPhoto } : {}), ...(price.trim() ? { price_min: price.trim().replace(',', '.') } : {}), ...(priority ? { priority } : {}) };
     setSaving(true); setError('');
     try {
+      const photoPatch = await photo.prepare();
+      if (!photoPatch) return;
+      const input: IdeasCardInput = { ...photoPatch, folder_id: selectedFolder, title: title.trim(), currency, is_activity: kind === 'none' ? null : kind === 'activity', ...(description.trim() ? { description: description.trim() } : {}), ...(normalizedLink ? { link_url: normalizedLink } : {}), ...(price.trim() ? { price_min: price.trim().replace(',', '.') } : {}), ...(priority ? { priority } : {}) };
       let savedCard: IdeasCard;
       if (editing) {
         const updated = await updateIdeasCard(editing.id, input);
@@ -241,13 +231,12 @@ export default function IdeasCards() {
         setLinkedEvent(null);
         setUnlinkPending(false);
       }
-      clearSelectedPhoto();
+      resetPhoto();
       setFormOpen(false);
       if (openCalendar) navigate(`/calendar?linkCard=${encodeURIComponent(savedCard.id)}&folder=${encodeURIComponent(folderId ?? 'all')}`);
     } catch (requestError: unknown) {
       if (requestError instanceof ApiError && requestError.errors?.some(item => item.loc.includes('link_url'))) setLinkError(t('invalidIdeaLink'));
-      else if (requestError instanceof ApiError && requestError.errors?.some(item => item.loc.includes('photo_url'))) setPhotoError(t('invalidPhotoUrl'));
-      else setError(t('cardSaveError'));
+      else if (!photo.handleSaveError(requestError)) setError(t('cardSaveError'));
     }
     finally { setSaving(false); }
   };
@@ -284,38 +273,18 @@ export default function IdeasCards() {
       {loading ? <div className={styles.message}><Spin /></div> : visible.length === 0 ? <p className={styles.message}>{t(query ? 'noResults' : 'noCards')}</p> : <div className={styles.grid}>{[0, 1].map(column => <div className={styles.column} key={column}>{visible.filter((_, index) => index % 2 === column).map(card => <CardPreview key={card.id} card={card} folder={folderMap.get(card.folder_id)} archived={tab === 'archive'} myId={myId} originFolderId={folderId ?? 'all'} pickEventId={pickEventId} pickActivity={pickActivity} navigationState={location.state} onEdit={() => openEdit(card)} onDelete={() => remove(card)} onStatus={status => changeStatus(card, status)} />)}</div>)}</div>}
     </main>
     {!pickMode && couple && <Footer role={couple.my_role} displayName={couple.members.find(member => member.role === couple.my_role)?.display_name} members={couple.members} daysTogether={couple.days_together} withNavigation />}
-    <IdeasFormModal title={t(editing ? 'editCard' : 'createCard')} open={formOpen} onClose={() => { clearSelectedPhoto(); setFormOpen(false); }}>
+    <IdeasFormModal title={t(editing ? 'editCard' : 'createCard')} open={formOpen} onClose={() => {
+      if (saving) return;
+      resetPhoto();
+      setFormOpen(false);
+    }}>
       <div className={styles.form}>
         {error && <Alert type="error" showIcon message={error} />}
         <div className={styles.formLine}>
-          <div className={styles.photoField}>
-            <Upload
-              accept="image/*"
-              showUploadList={false}
-              beforeUpload={file => {
-                if (file.type && !file.type.startsWith('image/')) {
-                  setPhotoError(t('photoMustBeImage'));
-                  return false;
-                }
-                clearSelectedPhoto();
-                const previewUrl = URL.createObjectURL(file);
-                photoObjectUrl.current = previewUrl;
-                setPhotoFile(file);
-                setPhotoPreview(previewUrl);
-                setPhotoError('');
-                return false;
-              }}
-            >
-              <Button type="text" className={styles.imagePlaceholder} aria-label={t('choosePhoto')}>
-                {photoPreview || photo ? <img src={photoPreview || photo} alt="" /> : <PlusOutlined />}
-              </Button>
-            </Upload>
-            {photoFile && <Button type="text" size="small" className={styles.removePhoto} icon={<CloseOutlined />} aria-label={t('removePhoto')} onClick={clearSelectedPhoto} />}
-          </div>
+          {formOpen && <IdeasPhotoField url={photo.url} disabled={saving} select={photo.select} remove={photo.remove} />}
           <Input className={styles.cardTitleInput} maxLength={80} showCount value={title} onChange={event => setTitle(event.target.value)} placeholder={t('cardTitlePlaceholder')} />
         </div>
-        {photoError && <span className={styles.fieldError}>{photoError}</span>}
-        {photoFile && <Alert type="info" showIcon message={t('photoUploadUnavailable')} />}
+        {photo.error && <Alert type="error" showIcon message={photo.error} />}
         <div className={styles.kindRow}>
           <Radio.Group
             className={styles.kindChoice}

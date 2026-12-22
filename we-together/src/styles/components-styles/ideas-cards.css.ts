@@ -60,10 +60,6 @@ globalStyle(`${kindChoice} .ant-radio-button-wrapper-checked`, {
   fontWeight: 600,
 });
 export const formLine = style({ display: 'flex', gap: 16, alignItems: 'center' });
-export const photoField = style({ position: 'relative', flex: '0 0 64px', width: 64, height: 64 });
-export const imagePlaceholder = style({ display: 'grid', placeItems: 'center', width: 64, height: 64, padding: 0, border: '1px dashed #aaa', borderRadius: '16px !important', color: '#aaa', overflow: 'hidden', fontSize: 24 });
-globalStyle(`${imagePlaceholder} img`, { display: 'block', width: '100%', height: '100%', objectFit: 'cover' });
-export const removePhoto = style({ position: 'absolute', top: -8, right: -8, zIndex: 1, width: 22, height: 22, padding: 0, borderRadius: '50%', background: '#fff', color: '#EA006B', boxShadow: '0 1px 5px #0003' });
 export const cardTitleInput = style({ flex: 1, minWidth: 0 });
 export const field = style({ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 });
 export const fieldError = style({ color: '#D9363E', fontSize: 12, lineHeight: '16px' });

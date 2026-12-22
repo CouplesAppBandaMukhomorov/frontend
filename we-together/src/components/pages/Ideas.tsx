@@ -6,8 +6,11 @@ import { Link, useLocation } from 'react-router';
 import type { Couple } from '../../api/createCloud';
 import { createIdeasFolder, deleteIdeasFolder, listIdeasCards, listIdeasFolders, updateIdeasFolder } from '../../api/ideas';
 import type { IdeasCard, IdeasFolder, IdeasFolderInput } from '../../api/ideas';
+import { useIdeasPhotoDraft } from '../../hooks/useIdeasPhotoDraft';
 import Footer from '../Footer';
 import IdeasFormModal from '../IdeasFormModal';
+import IdeasPhoto from '../IdeasPhoto';
+import IdeasPhotoField from '../IdeasPhotoField';
 import * as styles from '../../styles/components-styles/ideas.css';
 import Header from '../Header';
 
@@ -46,6 +49,7 @@ export default function Ideas({ couple }: { couple: Couple }) {
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<IdeasFolder | null>(null);
+  const photo = useIdeasPhotoDraft(editing?.photo_url);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<FolderKind>('activities');
   const [isPrivate, setIsPrivate] = useState(false);
@@ -71,9 +75,11 @@ export default function Ideas({ couple }: { couple: Couple }) {
   const showAll = tab === 'active' && !query.trim();
 
   const openCreate = () => {
+    photo.reset();
     setEditing(null); setName(''); setKind('activities'); setIsPrivate(false); setFormOpen(true);
   };
   const openEdit = (folder: IdeasFolder) => {
+    photo.reset();
     setEditing(folder); setName(folder.title);
     setKind(folder.is_wishlist ? 'wishlist' : 'activities');
     setIsPrivate(folder.is_private); setFormOpen(true);
@@ -81,9 +87,11 @@ export default function Ideas({ couple }: { couple: Couple }) {
   const saveFolder = async () => {
     const title = name.trim();
     if (!title || saving) return;
-    const input: IdeasFolderInput = { title, is_private: isPrivate, is_wishlist: kind === 'wishlist', allows_activities: kind === 'activities' };
     setSaving(true); setError('');
     try {
+      const photoPatch = await photo.prepare();
+      if (!photoPatch) return;
+      const input: IdeasFolderInput = { ...photoPatch, title, is_private: isPrivate, is_wishlist: kind === 'wishlist', allows_activities: kind === 'activities' };
       if (editing) {
         const updated = await updateIdeasFolder(editing.id, input);
         setFolders(current => current.map(folder => folder.id === updated.id ? updated : folder));
@@ -91,8 +99,11 @@ export default function Ideas({ couple }: { couple: Couple }) {
         const created = await createIdeasFolder(input);
         setFolders(current => [...current, created]);
       }
+      photo.reset();
       setFormOpen(false); setTab('active'); setQuery('');
-    } catch { setError(t('saveError')); }
+    } catch (requestError) {
+      if (!photo.handleSaveError(requestError)) setError(t('saveError'));
+    }
     finally { setSaving(false); }
   };
   const confirmDelete = (folder: IdeasFolder) => modal.confirm({
@@ -124,7 +135,10 @@ export default function Ideas({ couple }: { couple: Couple }) {
             const Icon = icons[folderIcon(folder)];
             const canEdit = !folder.owner_id || folder.owner_id === myId;
             return <div className={styles.row} key={folder.id}>
-              <Link to={`/ideas/${folder.id}${pickMode ? `?${pickQuery}` : ''}`} state={pickMode ? location.state : undefined} className={styles.folderLink}><span className={styles.categoryIcon}><Icon /></span><span className={styles.categoryName}>{folder.title}{folder.is_private && <LockOutlined className={styles.lock} aria-label={t('private')} />}</span></Link>
+              <Link to={`/ideas/${folder.id}${pickMode ? `?${pickQuery}` : ''}`} state={pickMode ? location.state : undefined} className={styles.folderLink}>
+                <span className={styles.categoryIcon}>{folder.photo_url ? <IdeasPhoto url={folder.photo_url} className={styles.cover} fallback={<Icon />} lazy /> : <Icon />}</span>
+                <span className={styles.categoryName}>{folder.title}{folder.is_private && <LockOutlined className={styles.lock} aria-label={t('private')} />}</span>
+              </Link>
               {!pickMode && canEdit && <Dropdown trigger={['click']} menu={{ items: [
                 { key: 'edit', label: t('edit'), onClick: () => openEdit(folder) },
                 { key: 'delete', label: t('delete'), danger: true, onClick: () => confirmDelete(folder) },
@@ -136,13 +150,21 @@ export default function Ideas({ couple }: { couple: Couple }) {
       </div>
     </main>
     {!pickMode && <Footer role={couple.my_role} displayName={couple.members.find(member => member.role === couple.my_role)?.display_name} members={couple.members} daysTogether={couple.days_together} withNavigation />}
-    <IdeasFormModal title={t(editing ? 'edit' : 'create')} open={formOpen} onClose={() => setFormOpen(false)}>
+    <IdeasFormModal title={t(editing ? 'edit' : 'create')} open={formOpen} onClose={() => {
+      if (saving) return;
+      photo.reset();
+      setFormOpen(false);
+    }}>
       <div className={styles.formContent}>
         {error && <Alert type="error" showIcon message={error} />}
-        <div className={styles.nameLine}><div className={styles.avatar}>{name.trim().charAt(0).toLocaleUpperCase('ru') || 'Р'}</div><Input maxLength={50} showCount placeholder={t('namePlaceholder')} value={name} onChange={event => setName(event.target.value)} onPressEnter={saveFolder} /></div>
+        <div className={styles.nameLine}>
+          {formOpen && <IdeasPhotoField url={photo.url} disabled={saving} select={photo.select} remove={photo.remove} />}
+          <Input maxLength={50} showCount placeholder={t('namePlaceholder')} value={name} onChange={event => setName(event.target.value)} onPressEnter={saveFolder} />
+        </div>
+        {photo.error && <Alert type="error" showIcon message={photo.error} />}
         <Segmented block className={styles.segmented} value={kind} onChange={value => setKind(value as FolderKind)} options={[{ label: t('activities'), value: 'activities' }, { label: t('wishlist'), value: 'wishlist' }, { label: t('mixed'), value: 'mixed', disabled: true }]} />
         <div className={styles.privateLine}><span>{t('privateSection')} <LockOutlined /></span><Switch checked={isPrivate} onChange={setIsPrivate} /></div>
-        <div className={styles.saveArea}><Button type="primary" block loading={saving} disabled={!name.trim()} onClick={saveFolder}>{t('save')}</Button></div>
+        <div className={styles.saveArea}><Button type="primary" block loading={saving} disabled={saving || !name.trim()} onClick={saveFolder}>{t('save')}</Button></div>
       </div>
     </IdeasFormModal>
   </div>;
