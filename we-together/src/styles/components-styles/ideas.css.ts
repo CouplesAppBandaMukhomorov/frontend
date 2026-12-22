@@ -16,6 +16,7 @@ export const list = style({ marginLeft: -16, marginRight: -16 });
 export const row = style({ minHeight: 70, display: 'flex', alignItems: 'center', gap: 14, padding: '0 24px 0 16px', boxSizing: 'border-box', borderBottom: '1px solid #D7D7D7' });
 export const folderLink = style({ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 0, alignSelf: 'stretch', textDecoration: 'none', color: 'inherit', selectors: { '&:hover': { color: 'inherit' }, '&:focus-visible': { outline: '2px solid #EA006B', outlineOffset: -2 } } });
 export const categoryIcon = style({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 34, color: '#F00070', fontSize: 31 });
+export const cover = style({ display: 'block', width: 34, height: 34, borderRadius: 8, objectFit: 'cover' });
 export const categoryName = style({ flex: 1, minWidth: 0, fontSize: 16, color: '#171717', lineHeight: '22px' });
 export const lock = style({ marginLeft: 5, fontSize: 14, color: '#888' });
 export const moreButton = style({ width: 28, height: 36, padding: 0, color: '#900041', fontSize: 22 });
@@ -23,7 +24,6 @@ export const empty = style({ margin: '32px 16px', textAlign: 'center', color: '#
 export const loading = style({ display: 'flex', justifyContent: 'center', padding: '40px 0' });
 export const formContent = style({ display: 'flex', flexDirection: 'column', gap: 16 });
 export const nameLine = style({ display: 'flex', alignItems: 'center', gap: 12 });
-export const avatar = style({ width: 56, height: 56, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: '#F00070', color: '#fff', fontSize: 28, fontWeight: 700 });
 globalStyle(`${nameLine} .ant-input-affix-wrapper`, { borderRadius: 18 });
 export const segmented = style({ borderRadius: 18 });
 globalStyle(`${segmented} .ant-segmented-item-selected`, { color: '#F00070', background: '#FFE0EE', boxShadow: 'inset 0 0 0 1px #F00070', borderRadius: 18 });

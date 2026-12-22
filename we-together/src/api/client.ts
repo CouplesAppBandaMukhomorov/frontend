@@ -1,4 +1,4 @@
-const API_URL = `${(import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "")}/api/v1`;
+export const API_URL = `${(import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "")}/api/v1`;
 
 interface ErrorBody {
   code?: string;
@@ -54,6 +54,7 @@ async function refreshAccessToken(): Promise<string> {
     body: JSON.stringify({ refresh_token: refreshToken }),
   });
   const body = await readJson(response);
+  if (localStorage.getItem("refresh_token") !== refreshToken) throw new ApiError(401, "invalid_token");
   if (!response.ok) {
     if (response.status === 401) {
       localStorage.removeItem("access_token");
@@ -71,35 +72,59 @@ async function refreshAccessToken(): Promise<string> {
   return tokens.access_token;
 }
 
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+let lastRefresh: { token: string; promise: Promise<string> } | undefined;
+
+async function refreshAfterUnauthorized(token: string): Promise<string> {
+  if (lastRefresh?.token !== token) {
+    if (localStorage.getItem("access_token") !== token) throw new ApiError(401, "invalid_token");
+    const promise = refreshAccessToken().catch(error => {
+      if (lastRefresh?.promise === promise) lastRefresh = undefined;
+      throw error;
+    });
+    lastRefresh = { token, promise };
+  }
+  const refreshed = await lastRefresh.promise;
+  if (localStorage.getItem("access_token") !== refreshed) throw new ApiError(401, "invalid_token");
+  return refreshed;
+}
+
+async function request<T>(path: string, init: RequestInit, accept: string, read: (response: Response) => Promise<T>): Promise<T> {
   let token = localStorage.getItem("access_token");
   if (!token) throw new ApiError(401, "missing_token");
 
+  const headers = new Headers(init.headers);
+  if (!headers.has("Accept")) headers.set("Accept", accept);
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
   for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await fetch(`${API_URL}${path}`, {
-      ...init,
-      headers: {
-        Accept: "application/json",
-        ...(init.body ? { "Content-Type": "application/json" } : {}),
-        ...init.headers,
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    headers.set("Authorization", `Bearer ${token}`);
+    const response = await fetch(`${API_URL}${path}`, { ...init, headers });
+    if (response.ok) return read(response);
     const body = await readJson(response);
 
     if (response.status === 401 && (body as ErrorBody | null)?.code === "invalid_token" && attempt === 0) {
-      token = await refreshAccessToken();
+      init.signal?.throwIfAborted();
+      token = await refreshAfterUnauthorized(token);
       continue;
     }
-    if (response.status === 401 && (body as ErrorBody | null)?.code === "invalid_token") {
+    if (response.status === 401 && (body as ErrorBody | null)?.code === "invalid_token" && localStorage.getItem("access_token") === token) {
       localStorage.removeItem("access_token");
       localStorage.removeItem("refresh_token");
     }
-    if (!response.ok) throw asError(response, body);
-    return body as T;
+    throw asError(response, body);
   }
 
   throw new ApiError(401, "invalid_token");
+}
+
+export function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return request(path, init, "application/json", async response => await readJson(response) as T);
+}
+
+export function apiRequestBlob(path: string, signal: AbortSignal): Promise<Blob> {
+  return request(path, { signal, cache: "no-store", redirect: "error" }, "image/webp", response => response.blob());
 }
 
 export function getCloudError(error: unknown): string {
